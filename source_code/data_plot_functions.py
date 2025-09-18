@@ -1,5 +1,3 @@
-from numpy.distutils.fcompiler import none
-
 from source_code.data_core_functions import *
 import matplotlib.cm as cm
 import matplotlib.pyplot as plt
@@ -61,7 +59,7 @@ def create_time_series_plot(data, parameters, file_path, y_label='Population', l
 
 def create_patches_plot(patch_list, color_property, file_path, path_list=None, patch_label_attr=None,
                         label_paths=False, path_color=None, label_patches=False, patch_label_color=None,
-                        use_colors=False, use_color_bar=False):
+                        use_colors=False, use_color_bar=False, local_time_series=None):
     # create the basemap image of the patches and their relative positions
     if path_list is None:
         path_list = []
@@ -75,12 +73,15 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
     patch_scaling_factor = 1.5
 
     # Some set up for the colorings
-    color_offset = 0.0
-    is_one_color = False
-    if np.max(color_property) - np.min(color_property) == 0.0:
+    if color_property is None:
         is_one_color = True
-    elif use_colors:
-        color_offset = 0.15  # for cyclic color maps (e.g. hsv) [0] and [1] are the same, so need an offset
+    else:
+        color_offset = 0.0
+        is_one_color = False
+        if np.max(color_property) - np.min(color_property) == 0.0:
+            is_one_color = True
+        elif use_colors:
+            color_offset = 0.15  # for cyclic color maps (e.g. hsv) [0] and [1] are the same, so need an offset
 
     # Now the primary iteration of each patch to determine its position, value and color
     line_width = min(1.0, 20.0 / np.sqrt(len(patch_list)))  # both borders and paths
@@ -120,9 +121,9 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
         rectangle = patches.Rectangle(position, length, length, linewidth=line_width, edgecolor='black',
                                       facecolor=c, zorder=1.5)
         ax.add_patch(rectangle)
+        rx, ry = rectangle.get_xy()
         if label_patches:
             # annotate the centre of the rectangle with value
-            rx, ry = rectangle.get_xy()
             if patch_label_attr is not None:
                 data_val = getattr(patch_list[patch_num], patch_label_attr)
                 if type(data_val) == list and len(data_val) == 0:
@@ -143,8 +144,27 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
                     color = 'red'
                 else:
                     color = patch_label_color
-                ax.annotate(data_str, (rx + length / 2, ry + length / 2),
-                            color=color, fontsize=5, ha='center', va='center', zorder=1.9)  # highest z-order for labels
+                ax.annotate(data_str, (rx + length / 2, ry + length / 2), color=color,
+                            fontsize=5, ha='center', va='center', zorder=1.9)  # highest z-order for labels
+
+        if local_time_series is not None:
+            # impose the passed local time-series onto the plot:
+            local_axis = ax.inset_axes([rx, ry, length, length], transform=ax.transData, zorder=10)
+            local_axis.set_xticks([])
+            local_axis.set_yticks([])
+            v_minimum = np.min(local_time_series["y_data"][:, :])
+            v_maximum = np.max(local_time_series["y_data"][:, :])
+            v_distance = np.abs(v_maximum - v_minimum)
+            if v_distance == 0.0:  # to avoid warnings setting limits where all plots constant and identical
+                v_distance = 1.0
+            # set all local plots to share the same uniform limits, adding 15% buffer for visibility against the box.
+            local_axis.set_ylim([v_minimum - 0.075*v_distance, v_maximum + 0.075*v_distance])
+            x_data = local_time_series["x_data"]
+            y_data = local_time_series["y_data"][patch_num, :]
+            inset_plot, = local_axis.plot(x_data, y_data, linewidth=1)
+            if color_property is None:
+                local_axis.set_facecolor('black')
+                inset_plot.set_color('white')
 
     # draw paths (showing traversable links) if required (with a lower z-order than the patches):
     #
@@ -235,7 +255,7 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
     plt.xlim([min_val[0], max_val[0]])
     plt.ylim([min_val[1], max_val[1]])
     if use_color_bar:
-        # Draw a basic color map from 0 - 1
+        # Draw a basic color map from 0 to 1
         if use_colors and not is_one_color:
             custom_color_map = cm.get_cmap('hsv')
         else:
@@ -253,6 +273,7 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
             c_bar_max_pos = 3.8
         c_bar.ax.text(c_bar_min_pos, color_offset, f'${"{:.4g}".format(min_color_value)}$', ha='center', va='center')
         c_bar.ax.text(c_bar_max_pos, 1.0, f'${"{:.4g}".format(max_color_value)}$', ha='center', va='center')
+
     plt.axis('off')  # remove both the box and the ticks on both axes
     print_and_close(fig, file_path)
 
@@ -430,14 +451,10 @@ def global_species_time_series_properties(
 
 def plot_local_time_series(patch_list, species_set, parameters, sim_path, step, is_local_plots):
     local_properties_to_plot = [
-        {"attribute_y_label": "Population",
-         "attribute_filename": "population",
-         "attribute_id": "population_history",
-         "rolling_average_steps": 1},
-        {"attribute_y_label": "Population",
-         "attribute_filename": "population_RA",
-         "attribute_id": "population_history",
-         "rolling_average_steps": 100},
+        {"attr_y_label": "Population", "attr_filename": "population",
+         "attr_id": "population_history", "rolling_average_steps": 1},
+        {"attr_y_label": "Population", "attr_filename": "population_RA",
+         "attr_id": "population_history", "rolling_average_steps": 100},
     ]
 
     for prop_dict in local_properties_to_plot:
@@ -450,7 +467,7 @@ def plot_local_time_series(patch_list, species_set, parameters, sim_path, step, 
                     for local_population in patch.local_populations.values():
                         if local_population.species == species:
                             # access the local population time-series of the desired attribute
-                            local_attribute_base = np.array(getattr(local_population, prop_dict["attribute_id"])[1:])
+                            local_attribute_base = np.array(getattr(local_population, prop_dict["attr_id"])[1:])
 
                             # calculate rolling average
                             for _ in range(ra_end_time):
@@ -464,31 +481,115 @@ def plot_local_time_series(patch_list, species_set, parameters, sim_path, step, 
                             if is_local_plots:
                                 file_path = f"{sim_path}/{step}/figures/local_time_series/species_specific/" \
                                             f"species_local_ts_{species.name}_{patch.number}_" \
-                                            f"{prop_dict['attribute_filename']}.png"
+                                            f"{prop_dict['attr_filename']}.png"
                                 create_time_series_plot(data=[time_series_array[patch.number, species_number, :]],
-                                                        parameters=parameters, y_label=prop_dict["attribute_y_label"],
+                                                        parameters=parameters, y_label=prop_dict["attr_y_label"],
                                                         end_time=ra_end_time, file_path=file_path)
 
-            # plot entire-species:
+            # plot entire-species (i.e. local time-series across all patches, for that species) in a single plot:
             for _ in range(len(species_set["list"])):
                 legend_list = [patch.number for patch in patch_list]
                 file_path = f"{sim_path}/{step}/figures/species_time_series/species_local" \
-                            f"_ts_{species_set['list'][_].name}_{prop_dict['attribute_filename']}_all.png"
+                            f"_ts_{species_set['list'][_].name}_{prop_dict['attr_filename']}_all.png"
                 create_time_series_plot(data=time_series_array[:, _], parameters=parameters,
-                                        y_label=prop_dict["attribute_y_label"],
+                                        y_label=prop_dict["attr_y_label"],
                                         legend_list=legend_list, end_time=ra_end_time, file_path=file_path)
-            # plot entire-patch:
+
+            # plot entire-patch (i.e. local time-series across all species, for that patch) in a single plot:
             if is_local_plots:
                 for _, patch in enumerate(patch_list):
                     legend_list = [species.name for species in species_set["list"]]
                     file_path = f"{sim_path}/{step}/figures/local_time_series/all_species/" \
-                                f"species_local_ts_all_species_{patch.number}_{prop_dict['attribute_filename']}.png"
+                                f"species_local_ts_all_species_{patch.number}_{prop_dict['attr_filename']}.png"
                     create_time_series_plot(data=time_series_array[_, :], parameters=parameters,
-                                            y_label=prop_dict["attribute_y_label"], legend_list=legend_list,
+                                            y_label=prop_dict["attr_y_label"], legend_list=legend_list,
                                             end_time=ra_end_time, file_path=file_path)
         else:
-            print(f"Could not create a rolling average plot of {prop_dict['attribute_y_label']} as"
+            print(f"Could not create a rolling average plot of {prop_dict['attr_y_label']} as"
                   f" ra_end_time = {ra_end_time}.")
+
+
+def patch_plot_with_local_time_series(patch_list, adjacency_path_list, species_set, sim_path, step):
+    # this function creates patch plots of the network, within which each of the local time-series can be viewed
+    x_data = np.linspace(1, step + 1, num=step + 1)
+
+    # species-invariant patch properties:
+    #
+    # local biodiversity time-series:
+    time_series_array = np.zeros([len(patch_list), step + 1])
+    for patch in patch_list:
+        for local_population in patch.local_populations.values():
+            time_series_array[patch.number, :] += (np.asarray(getattr(local_population, "population_history")[1: ]) >=
+                                                   local_population.species.minimum_population_size).astype(int)
+    local_time_series_dict = {"x_data": x_data, "y_data": time_series_array}
+    file_path = f"{sim_path}/{step}/figures/local_time_series/general_patch_plots/local_ts_patch_biodiversity.png"
+    create_patches_plot(patch_list, color_property=None, file_path=file_path, path_list=adjacency_path_list,
+                        patch_label_attr=None, label_paths=False, path_color=[0.7, 0.7, 0.7],
+                        label_patches=False, patch_label_color=None, use_colors=False, use_color_bar=False,
+                        local_time_series=local_time_series_dict)
+
+    # perturbation-related patch histories:
+    local_pert_prop = [
+        {"attr_filename": "habitat", "attr_id": "habitat_history"},
+        {"attr_filename": "quality", "attr_id": "quality_history"},
+        {"attr_filename": "size", "attr_id": "size_history"},
+        {"attr_filename": "degree", "attr_id": "degree_history"},
+        {"attr_filename": "centrality", "attr_id": "centrality_history"}
+    ]
+    for prop_dict in local_pert_prop:
+        # build the time-series from the dictionary of CHANGES
+        time_series_array = np.zeros([len(patch_list), step + 1])
+        for patch in patch_list:
+            change_dict = getattr(patch, prop_dict["attr_id"])
+            for element in change_dict.items():
+                time_series_array[patch.number, int(element[0]):] = element[1]  # [0] is key, [1] is value in the item
+        local_time_series_dict = {"x_data": x_data, "y_data": time_series_array}
+        file_path = (f"{sim_path}/{step}/figures/local_time_series/"
+                     f"general_patch_plots/local_ts_patch_{prop_dict['attr_filename']}.png")
+        create_patches_plot(patch_list, color_property=None, file_path=file_path, path_list=adjacency_path_list,
+                            patch_label_attr=None, label_paths=False, path_color=[0.7, 0.7, 0.7],
+                            label_patches=False, patch_label_color=None, use_colors=False, use_color_bar=False,
+                            local_time_series=local_time_series_dict)
+
+    # SPECIES-SPECIFIC (i.e. local population - specific) properties:
+    local_properties_to_plot = [
+        {"attr_filename": "population", "attr_id": "population_history", "rolling_average_steps": 1},
+        {"attr_filename": "population_RA", "attr_id": "population_history", "rolling_average_steps": 100},
+        {"attr_filename": "internal_change", "attr_id": "internal_change_history", "rolling_average_steps": 1},
+        {"attr_filename": "population_enter", "attr_id": "population_enter_history", "rolling_average_steps": 1},
+        {"attr_filename": "population_leave", "attr_id": "population_leave_history", "rolling_average_steps": 1},
+        {"attr_filename": "potential_dispersal", "attr_id": "potential_dispersal_history", "rolling_average_steps": 1},
+    ]
+
+    for prop_dict in local_properties_to_plot:
+        ra_end_time = step + 2 - prop_dict["rolling_average_steps"]
+        if ra_end_time > 0:
+
+            x_data = np.linspace(1, ra_end_time, num=ra_end_time)
+            for species_number, species in enumerate(species_set["list"]):
+                # each species will receive a unique network plot per property
+                local_time_series_dict = {"x_data": x_data,}
+                time_series_array = np.zeros([len(patch_list), ra_end_time])
+                for patch in patch_list:
+                    for local_population in patch.local_populations.values():
+                        if local_population.species == species:
+                            # access the local population time-series of the desired attribute
+                            local_attribute_base = np.array(getattr(local_population, prop_dict["attr_id"])[1:])
+
+                            # calculate rolling average
+                            for _ in range(ra_end_time):
+                                for step_ahead in range(prop_dict["rolling_average_steps"]):
+                                    time_series_array[patch.number, _] += local_attribute_base[_ + step_ahead]
+                                time_series_array[patch.number, _] /= prop_dict["rolling_average_steps"]
+
+                # plot
+                local_time_series_dict["y_data"] = time_series_array
+                file_path = f"{sim_path}/{step}/figures/local_time_series/species_specific_patch_plots/" \
+                            f"species_local_ts_patch_{species.name}_{prop_dict['attr_filename']}.png"
+                create_patches_plot(patch_list, color_property=None, file_path=file_path, path_list=adjacency_path_list,
+                                    patch_label_attr=None, label_paths=False, path_color=[0.7, 0.7, 0.7],
+                                    label_patches=False, patch_label_color=None,use_colors=False, use_color_bar=False,
+                                    local_time_series=local_time_series_dict)
 
 
 def plot_current_local_population_attribute(patch_list, sim_path, attribute_name, step, species,
@@ -509,7 +610,7 @@ def plot_current_local_population_attribute(patch_list, sim_path, attribute_name
     else:
         file_path = f"{sim_path}/{step}/figures/species_attributes/species_{attribute_name}_{species.name}.png"
     create_patches_plot(patch_list=patch_list, color_property=attribute_matrix, path_list=adjacency_path_list,
-                        path_color=[0.7, 0.7, 0.7], file_path=file_path, use_color_bar=True)
+                        path_color=[0.7, 0.7, 0.7], file_path=file_path, use_color_bar=True, local_time_series=None)
 
 
 # ---------------------------------------------- CREATING PATCH PLOTS ---------------------------------------------- #
@@ -683,13 +784,13 @@ def plot_network_properties(patch_list, sim_path, step, adjacency_path_list,
                                 path_list=properties[prop]["path_list"],
                                 use_colors=properties[prop]["use_colors"],
                                 patch_label_color=properties[prop]["patch_label_color"],
+                                local_time_series=None
                                 )
 
 
 def retrospective_network_plots(initial_patch_list, actual_patch_list, initial_patch_adjacency_matrix, sim_path, step):
-    # this function is currently unused, but the idea is that it could be called after a reload or re-analysis
-    # and then used to plot the abiotic properties of the spatial network at any given time (i.e. after various
-    # perturbations) without having to re-run the simulation, since we save both the initial state of the network
+    # Can be used during re-analysis to plot abiotic properties of the spatial network at any given time (i.e. after
+    # various perturbations) without having to re-run the simulation, since we save both the initial state of network
     # (as the initial patch list) and record for each patch all the changes that have been made due to perturbation!
     modified_patch_list = deepcopy(initial_patch_list)  # don't change the initial list!
     mod_patch_adjacency_matrix = deepcopy(initial_patch_adjacency_matrix)  # don't change the initial matrix!
@@ -820,7 +921,8 @@ def plot_interactions(patch_list, adjacency_path_list, sim_path, step):
                                         path_list=adjacency_path_list + path_list_dict["data"],
                                         label_paths=True,
                                         use_color_bar=True,
-                                        path_color=[0.7, 0.7, 0.7]
+                                        path_color=[0.7, 0.7, 0.7],
+                                        local_time_series = None
                                         )
 
 
@@ -849,8 +951,8 @@ def plot_unrestricted_shortest_paths(patch_list, species_set, sim_path, step):
                         species.name][reachable_patch_num]["best"][2]
                     path_list.append((patch.number, reachable_patch_num, reachable_patch_score, []))
         file_path = f"{sim_path}/{step}/figures/unrestricted_best_patch_paths_{species.name}.png"
-        create_patches_plot(patch_list=patch_list, color_property=habitat_matrix,
-                            file_path=file_path, path_list=path_list, label_paths=True, use_color_bar=False)
+        create_patches_plot(patch_list=patch_list, color_property=habitat_matrix, file_path=file_path,
+                            path_list=path_list, label_paths=True, use_color_bar=False, local_time_series = None)
 
 
 def plot_adjacency_sub_graphs(system_state, sim_path):
@@ -890,8 +992,8 @@ def plot_adjacency_sub_graphs(system_state, sim_path):
             unclassified_patches.remove(patch_num)
 
     file_path = f"{sim_path}/{system_state.step}/figures/adjacency_subgraph.png"
-    create_patches_plot(patch_list=system_state.patch_list, color_property=color_classification,
-                        file_path=file_path, use_colors=True, label_patches=True, patch_label_color='black')
+    create_patches_plot(patch_list=system_state.patch_list, color_property=color_classification, file_path=file_path,
+                        use_colors=True, label_patches=True, patch_label_color='black', local_time_series = None)
 
 
 def plot_accessible_sub_graphs(patch_list, parameters, species, sim_path, step):
@@ -942,7 +1044,7 @@ def plot_accessible_sub_graphs(patch_list, parameters, species, sim_path, step):
     # now print
     file_path = f"{sim_path}/{step}/figures/species_subgraph/species_{species.name}_subgraph.png"
     create_patches_plot(patch_list=patch_list, color_property=color_classification,
-                        file_path=file_path, use_colors=True)
+                        file_path=file_path, use_colors=True, local_time_series = None)
 
 
 # ------------------------- PRODUCING DISTANCE, NETWORK, COMPLEXITY LINEAR REGRESSION PLOTS ------------------------- #
@@ -974,7 +1076,8 @@ def partition_spectrum_plotting(distance_metrics_store, sim_path, step):
                      },
                 "intra_ideal_complexity":
                     {"y_label": r"Intra-cluster complexity of supremum $P_{\delta}$ partition",
-                     "legend": ["Supremum over all clusters", "Mean complexity over all clusters", "Infimum complexity over all clusters"],
+                     "legend": ["Supremum over all clusters", "Mean complexity over all clusters",
+                                "Infimum complexity over all clusters"],
                      "is_sup": True,
                      "is_inf": True,
                      },

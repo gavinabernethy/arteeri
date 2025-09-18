@@ -216,12 +216,12 @@ master_para = {
                 "GRADIENT_AXIS": "x+y",  # 'x' or 'y' or 'x+y'
             },
 
-            "IS_ENVIRONMENT_NATURAL_RESTORATION": False,  # is there a tendency to return to certain characteristics?
+            "IS_ENVIRONMENT_NATURAL_RESTORATION": True,  # is there a tendency to return to certain characteristics?
             "RESTORATION_PARA": {
-                "IS_QUALITY_CHANGE": False,
-                "QUALITY_CHANGE_PROBABILITY": 0.0,
-                "QUALITY_CHANGE_SCALE": 0.0,  # should be in range (0, 1] - how much do we move towards the target?
-                "QUALITY_DESIRED": 0.0,
+                "IS_QUALITY_CHANGE": True,
+                "QUALITY_CHANGE_PROBABILITY": 0.2,
+                "QUALITY_CHANGE_SCALE": 0.1,  # should be in range (0, 1] - how much do we move towards the target?
+                "QUALITY_DESIRED": 0.7,
                 "IS_HABITAT_CHANGE": False,
                 "HABITAT_CHANGE_PROBABILITY": None,
                 "HABITAT_TYPE_NUM_DESIRED": None,
@@ -238,7 +238,7 @@ master_para = {
             "IS_PLOT": True,  # do you plot ANY final graphs? Must be enabled to save any subsets controlled below.
             "IS_PLOT_DISTANCE_METRICS_LM": False,  # Do you plot the distance-metric linear models (with
             # scatter plots of the base data, IF COLLECTED - see option in main_para)?
-            "IS_PLOT_COMPLEXITY": True,  # Do you plot the complexity power laws?
+            "IS_PLOT_COMPLEXITY": False,  # Do you plot the complexity power laws?
             "IS_RECORD_AND_PLOT_LESSER_LM": False,  # if True, then also attempt to fit, store, and then plot _base,
             # _nz, and shifted (less reliable) fitted linear models for inter_species_predictions.
             "PLOT_INIT_NETWORK": True,  # do we plot the initial network before the simulation (before species pathing)?
@@ -265,8 +265,9 @@ master_para = {
             "IS_SAVE_CURRENT_MOVE_SCORES": False,  # writes the final movement scores to the simulation-specific folder.
             #
             # Plot control options (requires IS_PLOT to be true):
-            "IS_PLOT_LOCAL_TIME_SERIES": False,  # produce plots of all local time-series of species properties, imposed
-            # on the same figure.
+            "IS_PLOT_LOCAL_TIME_SERIES": False,  # produce plots of all local time-series of species
+            # properties, imposed on the same figure.
+            "IS_PLOT_LOCAL_PATCH_TIME_SERIES": True,  # produce patch-network plots with local TS on each patch!
             "LOCAL_PLOTS": False,  # produce separate plot files for each patch showing the time-series.
             "IS_PLOT_ACCESSIBLE_SUB_GRAPHS": False,  # patch plots showing the fully-connected network sub-graphs from
             # the POV of each species (can be memory intensive and cause crashes if repeated too often).
@@ -310,7 +311,7 @@ master_para = {
             "IS_OUTPUT_DATAFILES": False,
             # NO MORE THAN ONE PERTURBATION ARCHETYPE SHOULD BE ENACTED IN A GIVEN TIME-STEP - AS THEY WILL NOT BE
             # SIMULTANEOUS AND AS SYSTEM_STATE.PERTURBATION_HISTORY IS A DICTIONARY AND ONLY HOLDS ONE VALUE PER STEP!
-            "PERT_STEP_DICTIONARY": {},  # {100 * x + 50: 'b' for x in range(100)}
+            "PERT_STEP_DICTIONARY": {101:'a'},  # {100 * x + 50: 'b' for x in range(100)}
             # e.g. {x: 'a' for x in range(2000)} so that pert type 'a' occurs at step x
             "PERT_ARCHETYPE_DICTIONARY": {
                 "a": {
@@ -318,14 +319,14 @@ master_para = {
                     "perturbation_subtype": "change_parameter",
                     # "change_habitat" or "change_parameter" or "remove_patch" or ""change_adjacency"
                     "patch_list_overwrite": None,  # list if desired
-                    "patches_affected": [{"num_patches": 1,
+                    "patches_affected": [{"num_patches": 10,
                                           "habitat_nums_permitted": None,  # if None then all by default
                                           "initial": ["random"],
-                                          "arch_type": "box",
+                                          "arch_type": "random",
                                           }],
                     "is_pairs": False,
                     "habitat_nums_to_change_to": None,
-                    "parameter_change": 0.5,  # numerical value
+                    "parameter_change": 0.8,  # numerical value
                     "parameter_change_type": "relative_multiply",  # 'absolute', 'relative_add', or 'relative_multiply'
                     "parameter_change_attr": "quality",  # 'quality' or 'size'
                     "adjacency_change": None,
@@ -337,9 +338,9 @@ master_para = {
                     # [relative_weight, alpha, beta, gamma] or None - preference function of previously pert. patches
                     "all_weighting": None,
                     "rebuild_all_patches": False,
-                    "contagion_probability": 1.0,  # either float or list of length equal to the number of habitats
-                    "contagion_delay": 10,  # Must be >0 for pert to take effect.
-                    "contagion_cooldown": 20,  # Prevents immediate reinfection if >=2*delay.
+                    "contagion_probability": 0.6,  # either float or list of length equal to the number of habitats
+                    "contagion_delay": 20,  # Must be >0 for pert to take effect.
+                    "contagion_cooldown": 40,  # Prevents immediate reinfection if >=2*delay.
                 },
 
                 "b": {

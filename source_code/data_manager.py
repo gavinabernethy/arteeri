@@ -424,7 +424,13 @@ def all_plots(simulation_obj):
         plot_local_time_series(patch_list=patch_list, species_set=species_set, parameters=parameters,
                                sim_path=sim_path, step=step, is_local_plots=is_local_plots)
 
-    # ---- Type V: Optional extras ---- #
+    # ---- Type V: Local time-series (both local population-specific and otherwise) within patch network plots  ---- #
+    if parameters["plot_save_para"]["IS_PLOT_LOCAL_PATCH_TIME_SERIES"]:
+        from source_code.data_plot_functions import patch_plot_with_local_time_series
+        patch_plot_with_local_time_series(patch_list=patch_list, adjacency_path_list=adjacency_path_list,
+                                     species_set=species_set, sim_path=sim_path, step=step)
+
+    # ---- Type VI: Optional extras ---- #
     if parameters["plot_save_para"]["IS_PLOT_UNRESTRICTED_PATHS"]:
         # plots all reachable foraging/direct dispersal paths per species WITHOUT threshold and path-length restriction
         from source_code.data_plot_functions import plot_unrestricted_shortest_paths
