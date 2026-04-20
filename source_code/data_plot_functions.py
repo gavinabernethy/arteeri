@@ -73,10 +73,10 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
     patch_scaling_factor = 1.5
 
     # Some set up for the colorings
+    color_offset = 0.0
     if color_property is None:
         is_one_color = True
     else:
-        color_offset = 0.0
         is_one_color = False
         if np.max(color_property) - np.min(color_property) == 0.0:
             is_one_color = True
@@ -262,7 +262,7 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
             custom_map = [(0.0, [0.0, 0.0, 0.0]), (1.0, [1.0, 1.0, 1.0])]
             custom_color_map = LinearSegmentedColormap.from_list("", custom_map)
         c_mappable = ScalarMappable(cmap=custom_color_map)
-        c_bar = plt.colorbar(c_mappable)
+        c_bar = plt.colorbar(c_mappable, ax=plt.gca())
         # Then change the legend of the color bar to match the actual data
         c_bar.ax.get_yaxis().set_ticks([])
         c_bar_min_pos = 3.4

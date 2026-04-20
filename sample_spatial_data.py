@@ -1,11 +1,12 @@
 # generates sample spatial networks and habitat data in .CSV files for testing
 import shutil
-from random import shuffle
-
 import numpy as np
 import os
 import networkx  # https://networkx.org/documentation/stable/reference/generators.html
 import random
+
+from jupyter_client.blocking.client import wrapped
+
 from source_code.cluster_functions import cluster_next_element
 
 # ----------------------------- FOLDER PREPARATION ----------------------- #
@@ -333,6 +334,99 @@ def generate_patch_position_adjacency(num_patches, graph_para):
                 if adjacency_array[x, y] == 1:
                     adjacency_array[y, x] = 1
 
+    # now we check if there was a minimum requirement for overall connectedness in the sense of a minimum largest
+    # cluster / subgraph size in the generated spatial network:
+    minimum_cluster_size = graph_para["MINIMUM_CONNECTED_SUBGRAPH_SIZE"]
+    if not (type(minimum_cluster_size)==int and 1<= minimum_cluster_size <= num_patches):
+        raise Exception("Value of graph_para['MINIMUM_CONNECTED_SUBGRAPH_SIZE'] is not appropriate.")
+
+    elif minimum_cluster_size > 1:
+
+        # partition the network
+        cluster_pool = []
+        patch_cluster_identifier = np.zeros(num_patches)  # a lookup for "which cluster is this patch in?"
+        patch_pool = set(range(num_patches))
+
+        # generate a temporary neighbours list (faster than checking the adjacent array)
+        neighbours_list = []
+        for patch in range(num_patches):
+            this_patch_neighbour_list = []
+            for other_patch in range(num_patches):
+                if adjacency_array[patch, other_patch] == 1 or adjacency_array[other_patch, patch] == 1:
+                    this_patch_neighbour_list.append(other_patch)
+            this_patch_neighbour_list.remove(patch)
+            neighbours_list.append(this_patch_neighbour_list)
+
+        while len(patch_pool) > 0:
+            # while there are unassigned patches, draw one and initialise a new cluster
+            draw_patch = random.choice(list(patch_pool))
+            patch_pool.remove(draw_patch)
+            new_cluster = [draw_patch]
+            patch_cluster_identifier[draw_patch] = len(cluster_pool)
+
+            # repeatedly loop over the NEW elements in the cluster to identify and add neighbours
+            starting_index = 0
+            while starting_index < len(new_cluster):
+                for patch_index in range(starting_index, len(new_cluster)):
+                    patch = new_cluster[starting_index]
+
+                    # check if patch has any neighbours not in the cluster
+                    if len(neighbours_list[patch]) > 0:
+                        for other_patch in neighbours_list[patch]:
+                            if other_patch not in new_cluster:
+                                new_cluster.append(other_patch)
+                                patch_cluster_identifier[other_patch] = len(cluster_pool)
+                                patch_pool.remove(other_patch)
+                starting_index += 1
+
+            # add the cluster to the cluster pool
+            cluster_pool.append(new_cluster)
+
+        # Next, we identify the cluster(s) which have the largest size, and (if multiple) choose one at random:
+        num_clusters = len(cluster_pool)
+        main_cluster = cluster_pool[random.choice([x for x in range(num_clusters) if len(
+            cluster_pool[x]) == max(len(cluster_pool[y]) for y in range(num_clusters))])]
+
+        # Now, while the patch size is beneath the minimum threshold, iterate over each patch in the cluster and
+        # seek the minimum Euclidean distance in space to a patch outwith the cluster.
+        # Choose one and merge its respective cluster.
+        while len(main_cluster) < minimum_cluster_size:
+            smallest_distance = float('inf')
+            possible_patch_pairs = []
+            X = main_cluster
+            Y = 1
+            for patch in main_cluster:
+                for other_patch in range(num_patches):
+                    if other_patch not in main_cluster:
+                        distance = np.linalg.norm(position_array[patch, :] - position_array[other_patch, :])
+
+                        # also check for wrapping distance in a WRAPPED LATTICE and consider that IF it is shorter:
+                        if graph_type=="lattice" and graph_para["IS_LATTICE_WRAPPED"]:
+                            if np.abs(position_array[patch, 0] - position_array[other_patch,0]) == num_columns - 1:
+                                wrapped_x = 1.0
+                            else:
+                                wrapped_x = np.abs(position_array[patch, 0] - position_array[other_patch,0])
+                            if np.abs(position_array[patch, 1] - position_array[other_patch,1]) == num_rows - 1:
+                                wrapped_y = 1.0
+                            else:
+                                wrapped_y = np.abs(position_array[patch, 1] - position_array[other_patch,1])
+                            wrapped_distance = np.linalg.norm([wrapped_x, wrapped_y])
+                            distance = min(distance, wrapped_distance)
+
+                        # is the distance a minimum?
+                        if distance <= smallest_distance:
+                            possible_patch_pairs.append([patch, other_patch])
+                            if distance < smallest_distance:
+                                smallest_distance = distance
+                                possible_patch_pairs = [[patch, other_patch]]
+
+            # make a choice:
+            chosen_patch_pair = random.choice(possible_patch_pairs)
+            adjacency_array[chosen_patch_pair[0], chosen_patch_pair[1]] = 1
+            adjacency_array[chosen_patch_pair[1], chosen_patch_pair[0]] = 1
+            # merge the clusters
+            main_cluster.extend(cluster_pool[int(patch_cluster_identifier[chosen_patch_pair[1]])])
+
     return adjacency_array, position_array, clique_membership
 
 
@@ -482,8 +576,8 @@ def generate_patch_continuous_property(num_patches, property_para, adjacency_arr
     return patch_property_array
 
 
-def generate_habitat_type(generated_habitat_set, num_patches, generated_habitat_probabilities, adjacency_array,
-                          position_array, graph_para, clique_membership):
+def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, generated_habitat_probabilities,
+                          adjacency_array, position_array, graph_para, clique_membership):
     actual_habitat_list = list(generated_habitat_set)  # needs to be ordered for weighting the probability vector
     actual_num_habitats = len(actual_habitat_list)
     auto_correlation = graph_para["HABITAT_SPATIAL_AUTO_CORRELATION"]
@@ -494,6 +588,11 @@ def generate_habitat_type(generated_habitat_set, num_patches, generated_habitat_
     cluster_type_str = graph_para["HABITAT_CLUSTER_TYPE_STR"]
     is_habitat_clique = graph_para["IS_HABITAT_CLIQUE"]
     habitat_array = np.zeros(shape=(num_patches, 1))
+    # error check:
+    if generated_habitat_probabilities is not None:
+        if len(generated_habitat_probabilities) != num_habitats:
+            raise Exception("The vector of generated habitat probabilities should match the TOTAL habitats, NOT the "
+                            "set of actual habitats to include at initial generation.")
 
     if (is_habitat_clique and graph_para["GRAPH_TYPE"] == "cliquey_network" and
             graph_para["GRAPH_LAYOUT"] == "cliquey_network"):
@@ -862,7 +961,8 @@ def generate_all_spatial_settings(is_output_files, desc, dir_path, test_set, can
     adjacency_array, position_array, clique_membership = generate_patch_position_adjacency(num_patches=num_patches,
                                                                                            graph_para=graph_para)
 
-    patch_habitat_array = generate_habitat_type(generated_habitat_set=generated_habitat_set, num_patches=num_patches,
+    patch_habitat_array = generate_habitat_type(num_habitats=num_habitats, num_patches=num_patches,
+                                                generated_habitat_set=generated_habitat_set,
                                                 generated_habitat_probabilities=generated_habitat_probabilities,
                                                 adjacency_array=adjacency_array,
                                                 position_array=position_array,

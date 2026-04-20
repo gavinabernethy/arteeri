@@ -91,7 +91,8 @@ master_para = {
             # THIS ALSO NEEDS TO BE SET BEFORE SPATIAL HABITAT GENERATION!
             "INITIAL_HABITAT_SET": {0, 1},
             # if the following is None then probabilities are treated as uniform when combined with auto-correlation
-            "INITIAL_HABITAT_BASE_PROBABILITIES": None,
+            "INITIAL_HABITAT_BASE_PROBABILITIES": None,  # this should be a vector of length equal the TOTAL set of
+            # habitats - NOT just those included in the initial set (they should be assigned probability 0.0).
 
             # do we load the hurst module and attempt to calculate Hurst exponents?
             "IS_CALCULATE_HURST": False,
@@ -130,10 +131,16 @@ master_para = {
             #  "spiral", "cliquey_network", "ring", "star", "rgg"
 
             "ADJACENCY_MANUAL_SPEC": None,  # should be None if we want to generate the patch adjacency matrix by
-            # other means, and a list (length = num_patches) of lists (length = num_patches) if we want to use it
-            "LATTICE_GRAPH_CONNECTIVITY": 1.0,
+            # other means, and a list (length = num_patches) of lists (length = num_patches) if we want to use it.
+
+            "MINIMUM_CONNECTED_SUBGRAPH_SIZE": 50, # if >1, this connects clusters until the largest cluster is at
+            # least this large. If equal to num_patches, this ensures that the whole graph is connected, whilst
+            # attempting to respect the relative positioning of patches in order to preserve the graph_type topology
+            # as best possible.
+
+            "LATTICE_GRAPH_CONNECTIVITY": 0.0,
             "IS_LATTICE_INCLUDE_DIAGONALS": False,
-            "IS_LATTICE_WRAPPED": False,  # should only be used for GRAPH_TYPE 'lattice' and GRAPH_LAYOUT 'grid'.
+            "IS_LATTICE_WRAPPED": True,  # should only be used for GRAPH_TYPE 'lattice' and GRAPH_LAYOUT 'grid'.
             "RANDOM_GRAPH_CONNECTIVITY": None,
             "SMALL_WORLD_NUM_NEIGHBOURS": None,  # if num_patches > 2, this need to be at least 2 or graph fails
             "SMALL_WORLD_SHORTCUT_PROBABILITY": None,
@@ -311,7 +318,7 @@ master_para = {
             "IS_OUTPUT_DATAFILES": False,
             # NO MORE THAN ONE PERTURBATION ARCHETYPE SHOULD BE ENACTED IN A GIVEN TIME-STEP - AS THEY WILL NOT BE
             # SIMULTANEOUS AND AS SYSTEM_STATE.PERTURBATION_HISTORY IS A DICTIONARY AND ONLY HOLDS ONE VALUE PER STEP!
-            "PERT_STEP_DICTIONARY": {101:'a'},  # {100 * x + 50: 'b' for x in range(100)}
+            "PERT_STEP_DICTIONARY": {},  # {101:'a'},  # {100 * x + 50: 'b' for x in range(100)}
             # e.g. {x: 'a' for x in range(2000)} so that pert type 'a' occurs at step x
             "PERT_ARCHETYPE_DICTIONARY": {
                 "a": {
