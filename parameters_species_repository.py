@@ -1,5 +1,4 @@
 # Store library of species parameter descriptions that can then saved in the parameters script if needed
-import numpy as np
 
 # ----------------------------------------- DEFAULT ----------------------------------------- #
 

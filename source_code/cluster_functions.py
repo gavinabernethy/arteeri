@@ -77,12 +77,15 @@ def cluster_next_element(adjacency_matrix, patch_list, current_cluster: list,
 
 def generate_fast_cluster(sub_network, size, max_attempts, admissible_elements, num_species,
                           box_uniform_state=None, is_uniform=False, is_box=False,
-                          all_elements_admissible=False, initial_patch=None,
+                          all_elements_admissible=False, initial_patch=None, initial_information=None,
                           return_undersized_cluster=False, is_normalised=False):
     # This is a more limited, but more efficient method to generate entire clusters of the specified size.
     # Used during complexity_analysis() when we requiring rapidly drawing many 100's of clusters.
 
     cluster = []
+    potential_neighbours = []
+    adjacency_counter = np.array([])
+    difference_sum = np.array([])
     is_success = False
     num_attempts = 0
     internal_complexity = 0.0
@@ -102,15 +105,25 @@ def generate_fast_cluster(sub_network, size, max_attempts, admissible_elements, 
             num_attempts += 1
 
             # initialise lists
-            cluster = []  # will store the row-column indices relative to the current sub_network
-            potential_neighbours = []
-            # initialise arrays of length equal to the possible_neighbours list
-            adjacency_counter = np.array([])
-            difference_sum = np.array([])
-            internal_complexity = 0.0
+            if initial_information is None:
+                cluster = []  # will store the row-column indices relative to the current sub_network
+                potential_neighbours = []
+                # initialise arrays of length equal to the possible_neighbours list
+                adjacency_counter = np.array([])
+                difference_sum = np.array([])
+                internal_complexity = 0.0
+            else:
+                # if a prior (smaller) cluster was passed into the function as the starting point, from which to
+                # continue increasing the cluster, we load that information in and then resume the loop:
+                cluster = initial_information["cluster"]
+                potential_neighbours = initial_information["potential_neighbours"]
+                adjacency_counter = initial_information["adjacency_counter"]
+                difference_sum = initial_information["difference_sum"]
+                internal_complexity = initial_information["internal_complexity"]
 
-            # loop through drawing the 1st to Nth elements of the sample
-            for num_element in range(size):
+            # loop through drawing the 1st (or current size of loaded cluster) to Nth elements of the sample
+            starting_size = len(cluster)
+            for num_element in range(starting_size, size):
 
                 if len(potential_neighbours) > 0:
                     # for all except the first element, draw from list according to cluster criteria in arrays
@@ -225,7 +238,17 @@ def generate_fast_cluster(sub_network, size, max_attempts, admissible_elements, 
     # normalise internal complexity
     if is_uniform:
         internal_complexity = internal_complexity * 4.0 / (num_species * (size ** 2 - np.mod(size, 2)))
-    return cluster, is_success, internal_complexity
+
+    # build information in case the cluster needs to be re-used
+    cluster_information = {
+        "cluster": cluster,
+        "adjacency_counter": adjacency_counter,
+        "potential_neighbours": potential_neighbours,
+        "difference_sum": difference_sum,
+        "internal_complexity": internal_complexity,
+    }
+
+    return cluster, is_success, internal_complexity, cluster_information
 
 def determine_difference(patch_1, patch_2, target_array, num_species):
     total_difference = 0.0
@@ -281,9 +304,10 @@ def draw_partition(sub_network, size, num_species, is_normalised, partition_succ
                     is_uniform=True,              # from either uniformity or box restrictions being ignored.
                     all_elements_admissible=False,
                     initial_patch=cluster_init_patch,
+                    initial_information=None,
                     return_undersized_cluster=True,
                     is_normalised=is_normalised,
-                )
+                )[0:3]
 
                 if is_success and internal_complexity < best_internal_complexity:
                     best_cluster = cluster
@@ -308,9 +332,10 @@ def draw_partition(sub_network, size, num_species, is_normalised, partition_succ
                 is_uniform=True,  # from either uniformity or box restrictions being ignored.
                 all_elements_admissible=False,
                 initial_patch=cluster_init_patch,
+                initial_information=None,
                 return_undersized_cluster=True,
                 is_normalised=is_normalised,
-            )
+            )[0:3]
 
         # choose the best one
         if best_success:

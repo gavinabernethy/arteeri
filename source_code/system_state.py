@@ -1,8 +1,8 @@
 from source_code.degree_distribution import power_law_curve_fit
 from source_code.data_save_functions import update_local_population_nets
-from source_code.system_state_functions import (tuple_builder, linear_model_report, determine_complexity,
-                                    rank_abundance, inter_species_predictions_correlation_coefficients,
-                                    complexity_scaling_vector_analysis)
+from source_code.system_state_functions import (tuple_builder, linear_model_report, rank_abundance,
+                                                inter_species_predictions_correlation_coefficients,
+                                    )
 from source_code.cluster_functions import generate_fast_cluster, draw_partition, partition_analysis
 import numpy as np
 from copy import deepcopy
@@ -417,41 +417,46 @@ class System_state:
                     visited.append(next_vertex_num)
                     not_visited.remove(next_vertex_num)  # this deletion does not occur within "for _ in not_visited"
                     next_patch = self.patch_list[next_vertex_num]
-                    # now see if a better score to other patches can be achieved through this one
-                    for other_patch_num, other_patch in enumerate(self.patch_list):
-                        if next_vertex_num != other_patch_num:
-                            # not self!
-                            if self.patch_adjacency_matrix[next_vertex_num, other_patch_num] == 0.0 \
-                                    or other_patch.this_habitat_species_traversal[species_name] <= 0.0:
-                                new_path_cost = float('inf')
-                                new_path_length = float('inf')
-                                new_path = []
-                            else:
-                                new_path_length = best_tentative_length + 1
-                                new_path = best_tentative_path + [next_vertex_num]
-                                # single-path-cost = patch-size / ( habitat-species-traversal * adjacency-border)
-                                new_path_cost = best_tentative_cost + next_patch.size / (
-                                        next_patch.this_habitat_species_traversal[
-                                            species_name] * self.patch_adjacency_matrix[
-                                            next_vertex_num, other_patch_num])
-                                # Note: patch_adjacency_matrix is currently binary, so if this branch is reached
-                                # then part of this function will be 1/1;
-                                # However it is included because in the future we may wish to alter this matrix
-                                # such that there are non-uniform size of borders between patch pairs (separately
-                                # from the role of patch size).
+                    if next_patch.this_habitat_species_traversal[species_name] != 0.0:
+                        # can you move through this patch?
+                        #
+                        # now see if a better score to other patches can be achieved through this one
+                        for other_patch_num, other_patch in enumerate(self.patch_list):
+                            if next_vertex_num != other_patch_num:
+                                # not self!
+                                if self.patch_adjacency_matrix[next_vertex_num, other_patch_num] == 0.0 \
+                                        or other_patch.this_habitat_species_traversal[species_name] <= 0.0:
+                                    # can the other patch be entered?
+                                    new_path_cost = float('inf')
+                                    new_path_length = float('inf')
+                                    new_path = []
+                                else:
+                                    new_path_length = best_tentative_length + 1
+                                    new_path = best_tentative_path + [next_vertex_num]
+                                    # single-path-cost = patch-size / ( habitat-species-traversal * adjacency-border)
+                                    new_path_cost = best_tentative_cost + next_patch.size / (
+                                            next_patch.this_habitat_species_traversal[
+                                                      species_name] * self.patch_adjacency_matrix[
+                                                next_vertex_num, other_patch_num])
 
-                            # is best overall?
-                            if new_path_cost < patch_costs[other_patch_num]["routes"]["best"][1]:
-                                patch_costs[other_patch_num]["routes"]["best"] = (
-                                    new_path_length, new_path_cost, new_path)
-                            # is best for this length?
-                            if new_path_length not in patch_costs[other_patch_num]["routes"] or \
-                                    new_path_cost < patch_costs[other_patch_num]["routes"][new_path_length][0]:
-                                patch_costs[other_patch_num]["routes"][new_path_length] = (new_path_cost, new_path)
-                            # store the target patch size and traversal score for this species
-                            patch_costs[other_patch_num]["target_patch_size"] = other_patch.size
-                            patch_costs[other_patch_num][
-                                "target_patch_traversal"] = other_patch.this_habitat_species_traversal[species_name]
+                                    # Note: patch_adjacency_matrix is currently binary, so if this branch is reached
+                                    # then part of this function will be 1/1;
+                                    # However it is included because in the future we may wish to alter this matrix
+                                    # such that there are non-uniform size of borders between patch pairs (separately
+                                    # from the role of patch size).
+
+                                # is best overall?
+                                if new_path_cost < patch_costs[other_patch_num]["routes"]["best"][1]:
+                                    patch_costs[other_patch_num]["routes"]["best"] = (
+                                        new_path_length, new_path_cost, new_path)
+                                # is best for this length?
+                                if new_path_length not in patch_costs[other_patch_num]["routes"] or \
+                                        new_path_cost < patch_costs[other_patch_num]["routes"][new_path_length][0]:
+                                    patch_costs[other_patch_num]["routes"][new_path_length] = (new_path_cost, new_path)
+                                # store the target patch size and traversal score for this species
+                                patch_costs[other_patch_num]["target_patch_size"] = other_patch.size
+                                patch_costs[other_patch_num][
+                                    "target_patch_traversal"] = other_patch.this_habitat_species_traversal[species_name]
 
             # save
             patch.species_movement_scores[species_name] = patch_costs
@@ -481,24 +486,23 @@ class System_state:
         # Call this to conduct extensive population distribution and community state spatial distribution analysis.
         [network_analysis_species, network_analysis_community_distance, network_analysis_state_probability,
          shannon_entropy, inter_species_predictions_final, inter_species_predictions_average, sar_final, sar_average,
-         complexity_final, complexity_average, partition_final, partition_average,
-         rank_abundance_final, rank_abundance_average] = self.distance_metrics(
+         complexity_final, complexity_average, partition_final, rank_abundance_final,
+         rank_abundance_average] = self.distance_metrics(
             parameters=parameters)
         self.distance_metrics_store = {
             "network_analysis_species": network_analysis_species,
             "network_analysis_community_distance": network_analysis_community_distance,
             "network_analysis_state_probability": network_analysis_state_probability,
             "shannon_entropy": shannon_entropy,
-            "inter_species_predictions_final": inter_species_predictions_final,
             "inter_species_predictions_average": inter_species_predictions_average,
-            "sar_final": sar_final,
+            "inter_species_predictions_final": inter_species_predictions_final,
             "sar_average": sar_average,
-            "complexity_final": complexity_final,
+            "sar_final": sar_final,
             "complexity_average": complexity_average,
+            "complexity_final": complexity_final,
             "partition_final": partition_final,
-            "partition_average": partition_average,
-            "rank_abundance_final": rank_abundance_final,
             "rank_abundance_average": rank_abundance_average,
+            "rank_abundance_final": rank_abundance_final,
         }
 
     def distance_metrics(self, parameters):
@@ -686,8 +690,18 @@ class System_state:
             "linear_model": linear_model_store,
         }
 
-        # Now use both the final and time-averaged community populations to determine SAR, binary and
-        # population-weighted information dimension (community spatial complexity), and species-rank abundance
+        # Now use both the final and time-averaged community populations to determine SAR and complexity at scale
+        print(f"Begin complexity-average analysis.")
+        sar_average, complexity_average = self.complexity_analysis(
+            sub_networks=time_averaged_sub_networks,
+            corresponding_binary=None,
+            is_record_lm_vectors=is_record_lm_vectors,
+            num_species=num_species,
+            is_record_partition=False,
+        )[0:2]
+        print(f"Completed complexity-average analysis.")
+
+        # final analysis includes a best-partition of the binary network
         print(f"Begin complexity-final analysis.")
         sar_final, complexity_final, partition_final = self.complexity_analysis(
             sub_networks=community_state_sub_networks,
@@ -697,15 +711,6 @@ class System_state:
             is_record_partition=True,
         )
         print(f"Completed complexity-final analysis.")
-        print(f"Begin complexity-average analysis.")
-        sar_average, complexity_average, partition_average = self.complexity_analysis(
-            sub_networks=time_averaged_sub_networks,
-            corresponding_binary=None,
-            is_record_lm_vectors=is_record_lm_vectors,
-            num_species=num_species,
-            is_record_partition=False,
-        )
-        print(f"Completed complexity-average analysis.")
 
         # Species-rank abundance - fit a log-linear model to the curve of relative global abundance vs. species rank
         #
@@ -718,7 +723,7 @@ class System_state:
 
         return [network_analysis_species, network_analysis_community_distance, network_analysis_state_probability,
                 shannon_entropy, inter_species_predictions_final, inter_species_predictions_average,
-                sar_final, sar_average, complexity_final, complexity_average, partition_final, partition_average,
+                sar_final, sar_average, complexity_final, complexity_average, partition_final,
                 rank_abundance_final, rank_abundance_average]
 
     def network_analysis(self, patch_value_array, patch_habitat, patch_neighbours, is_presence, is_distribution):
@@ -1105,52 +1110,77 @@ class System_state:
         # output FIVE nested dictionaries of results
         return presence_store, similarity_store, prediction_store, correlation_store, linear_model_store
 
+
+################
     def complexity_analysis(self, sub_networks, corresponding_binary, is_record_lm_vectors,
                             num_species, is_record_partition):
-        # This function takes a set of sub_network partitions and, if it is possible to do so with sufficient data
-        # points after organised iterative sampling (multiple attempts for each) of box clusters of highly-connected
-        # patch within the sub_network, analyses:
+        # This function takes a set of sub_networks and analyses:
+        #
         # - SAR (species abundance relation, i.e. how does species diversity increase with patch size)
-        # - Two forms of complexity/information dimension:
-        #       - a binary version based on community states, only calculated if a corresponding_binary matrix is
-        #           passed in, as we assume sub_networks to contain population sizes rather than binary occupancies.
-        #           The expectation is that this is conducted only for the final meta-community snapshot, and not for
-        #            time-averaged versions for which we would also conduct population (rather than binary) analysis.
-        #       - a population-weighted version using the sub_networks' populations, normalised for each sub_network.
+        #       if it is possible to do so with sufficient data points after iterative sampling (multiple attempts
+        #       for each) of box clusters of highly-connected patch within the sub_network.
         #
-        # Summary of the complexity analysis:
-        # - Fit both single and dual power laws for the full range of complexity.
-        # - Produce the spectrum of fitted complexity dimension (dc) across [2,k] and of the change in C(n) per n for
-        #   all values of k>2. These have some characteristics that indicate but do not guarantee clustering.
-        #   Eventually we zoom out enough that the system appears uniform (noted below), and so delta C/n will tend to
-        #   a constant value. Before that happens, see a rapid rise before the cluster size, and plateauing around it,
-        #   but we cannot obtain a fully-reliable indicator.
+        # - Complexity distribution and primary scale for pattern formation:
+        #       - Over all scales, we start with each patch and iteratively generate a minimum-complexity cluster of
+        #           that scale, which is built starting at this patch. For each of these clusters, we then obtain the
+        #           size-normalised complexity, and then take the mean over all the clusters at that scale. This is the
+        #           basic vector complexity_range.
+        #       - We calculate and report the following metrics:
+        #           "raw_complexity" - the mean complexity at the greatest scale of at least one successful cluster.
+        #           "raw_complexity_scale" - what was this scale?
         #
-        # Summary of the partition analysis:
-        # - For a range of partition sizes (delta), draw clusters of size delta (or smaller if necessary) that are
-        #   themselves maximally uniform, to create maximally complex partitions of the network for the given delta.
-        # - We temporarily store the range of intra-cluster complexities in this partition.
-        # - Determine the patch-averaged value (per species) in each cluster of the partition.
-        # - Determine the mean (over all adjacent pairs in the partition) difference between neighbouring clusters.
-        # - Calculate "partition value": product of mean inter-cluster complexity and (1-mean intra-cluster complexity).
-        # - Determine the maximum partition value over all partitions created for this delta, and store the spectrum.
-        # - At each delta, we store the spectrum over delta of the distribution (min/mean/max) of intra- and inter-
-        #       cluster complexities for the partition with the greatest partition value at that delta.
-        #       Purpose - to enable greater understanding of the characteristics of the "best" partition for each delta.
-        # - We also store (for each delta) the spectrum over delta of the distribution (min/mean/max) of the (mean
-        #       over clusters within each partition) intra- and inter- cluster complexities over all partitions at that
-        #       value of delta.
-        #       Purpose - be able to detect, for example, delta values where partitions can be obtained that minimise
-        #       the intra-cluster complexities. This could be used to identify "embedded" cluster patterns.
-        # - Determine the smallest delta that yields (for SOME partition) the greatest overall partition value.
-        #       This is the natural (maximum-complexity) spatial "resolution" at which to view the system!
-        #       We also record any values of delta that could be considered peaks (local maxima with large enough
-        #       value) of this spectrum.
+        #           "complexity_range" - mean size-normalised complexity over [1, max{size of at least one cluster}].
+        #               [This may be plotted as C(n) vs. n using function complexity_plotting.]
+        #
+        #           Multiple modified versions of the change in complexity over scale are considered, obtained from
+        #           examining and rescaling differences in the complexity_range vector:
+        #           "difference_low"  - Difference in mean above and below this size of n.
+        #                               Peak typically identifies the SMALLEST embedded cluster pattern size.
+        #           "difference_raw"  - Increase in complexity from size n to n+1.
+        #           "difference_high" - Increase in complexity from size n to n+1, relative to the greatest
+        #                               theoretical increase by adding to a homogeneous cluster of size n.
+        #                               Peak typically identifies the LARGEST embedded cluster pattern size.
+        #           "difference_best" - Further dividing difference_high by size n, so that a greater more clusters (of
+        #                               smaller size) have a proportionally greater weighting. Yields the most reliable
+        #                               identifier of what a human might consider to be the size of an embedded pattern.
+        #
+        #           For each of the _low, _high, and _best variants, we then determine:
+        #           "alignment_???" - the greatest increase of complexity relatively to a base at that scale.
+        #           "primary_scale_???" - the (largest) scale that gives the greatest local alignment.
+        #
+        #           For continuous variables that can be averaged and compared, we calculate the following:
+        #           "homogeneity_centre" - the 'centre of mass' of the increases in raw complexity over scales
+        #                                  [2,raw_complexity_scale], determined from positive values of difference_raw.
+        #                                  Defaults to maximum if there is no change in complexity whatsoever.
+        #           "homogenity_centre_normalised" - the above, normalised over [0,1].
+        #
+        #
+        #       - This is split into two versions:
+        #           - Binary version based on community states, only calculated if a corresponding_binary matrix is
+        #               passed in, as we assume sub_networks to contain population sizes rather than binary occupancies.
+        #               This is conducted only for the final meta-community snapshot, and not for time-averaged
+        #               versions for which we would also conduct population (rather than binary) analysis.
+        #           - Population-weighted version using the sub_networks' populations, normalised for each sub_network.
+        #
+        # - Partition analysis (only for -all subnetwork, binary, and -final [not -average]):
+        #       - We only conduct partitioning of the final network (end of simulation), looking at the binary network
+        #           state of species presence/absence, and do NOT use population sizes.
+        #       - Here we attempt to partition the network into clusters at different scales with minimal intra-cluster
+        #           complexity and general 'box'-y structure. Then we determine the inter-cluster complexity, and
+        #           calculate the partition_alignment := inter-cluster complexity * (1 - intra-cluster complexity).
+        #           We then save:
+        #           - The binary partition (which may be plotted as a network-property) that yields the greatest
+        #             alignment by recording cluster membership as an attribute of the patch objects.
+        #           - Best alignment, corresponding scale, intra- and inter-cluster complexity in 'partition_report'.
+        #           - The inf, mean, and sup partitioning values (taken over all successful partitions) per scale n,
+        #             in 'partition_report', which may be plotted using function partition_spectrum_plotting.
+
+
         sar_report = {}
         complexity_report = {}
         partition_report = {}
-        is_partition_analysis = self.complexity_parameters["IS_PARTITION_ANALYSIS"]
-        max_comp_binary_lookup = None
+        is_complexity_analysis = self.complexity_parameters["IS_COMPLEXITY_ANALYSIS"]
+        is_record_partition = is_record_partition and self.complexity_parameters["IS_PARTITION_ANALYSIS"]
 
         # need to treat each sub_network entirely separately
         for network_key in sub_networks.keys():
@@ -1159,24 +1189,22 @@ class System_state:
             current_num_patches = sub_networks[network_key]["num_patches"]
             if current_num_patches < 1:
                 continue
-            max_delta = int(min(current_num_patches / 2, self.complexity_parameters["MAX_DELTA"]))
+            max_delta = current_num_patches
             num_clusters = self.complexity_parameters["NUM_CLUSTER_DRAWS"]  # how many samples we try to draw?
             cluster_per_patch = max(1, int(np.floor(num_clusters / current_num_patches)))
 
+
             #
-            #
-            # ------- COMPLEXITY: generate clusters from this patch
+            #------- SAR -------|
             # do we have at least three data points for reasonable size of clusters IN THIS SUB_NETWORK?
             if max_delta > 2:
                 # prepare holding arrays
                 successful_clusters = np.zeros(max_delta)
                 species_diversity = np.zeros(max_delta)
-                binary_complexity = np.zeros(max_delta)
-                population_weighted_complexity = np.zeros(max_delta)
 
                 #  iterate over cluster radius, starting at delta=1 and indexing at 0
                 for delta in range(1, max_delta + 1):
-                    # iterate over initial patches from which to begin generating a partition
+                    # iterate over initial patches
                     for i in range(current_num_patches):
                         for j in range(cluster_per_patch):
                             cluster, is_success = generate_fast_cluster(
@@ -1200,36 +1228,6 @@ class System_state:
                                 # determine total diversity in cluster
                                 species_diversity[delta - 1] += self.count_diversity(
                                     sub_network=sub_networks[network_key], cluster=cluster)
-
-                                # ----- Complexity (information dimension) ----- #
-                                #
-                                # For this we compare all unique pairs of patches within the cluster, and sum the
-                                # total of their differences in state (either binary or weighted relative to the
-                                # sub-network-species-normalised populations).
-                                # Then the complexity dimension examines how the rate of complexity increase compares
-                                # with the rate of the increase in cluster size.
-                                #
-                                # We also check how this grows immediately with cluster size from n to n+1, to
-                                # attempt to (tentatively) identify the most natural clustering unit of the system.
-
-                                # determine binary complexity within cluster
-                                if corresponding_binary is not None:
-                                    # NOTE: we ONLY conduct this analysis for the final and not the time-averaged
-                                    # version, passing in the corresponding final-occupancy-based sub_network
-                                    binary_complexity[delta - 1] += determine_complexity(
-                                        sub_network=corresponding_binary[network_key],
-                                        cluster=cluster,
-                                        is_normalised=False,
-                                        num_species=num_species,
-                                    )
-
-                                # determine population-weighted complexity within cluster
-                                population_weighted_complexity[delta - 1] += determine_complexity(
-                                    sub_network=sub_networks[network_key],
-                                    cluster=cluster,
-                                    is_normalised=True,
-                                    num_species=num_species,
-                                )
                             else:
                                 # if all NUM_CLUSTER_DRAW_ATTEMPTS starting at this patch failed, move on to next patch
                                 break
@@ -1237,14 +1235,12 @@ class System_state:
                     # normalise output arrays
                     if successful_clusters[delta - 1] > 0:
                         species_diversity[delta - 1] = species_diversity[delta - 1] / successful_clusters[delta - 1]
-                        binary_complexity[delta - 1] = binary_complexity[delta - 1] / successful_clusters[delta - 1]
-                        population_weighted_complexity[delta - 1] = population_weighted_complexity[
-                                                                        delta - 1] / successful_clusters[delta - 1]
                     else:
-                        # if you couldn't EVER find a cluster of size D, you'll probably not find one of size >D...
+                        # if you couldn't EVER find a cluster of size D, you'll not find one of size >D...
+                        max_delta = delta - 1
                         break
 
-                #------ delta iteration ends. Now complexity analysis:
+                #------ delta iteration ends. Now SAR analysis:
                 # prepare x-dimension array
                 x_val = np.linspace(1, max_delta, max_delta)
                 # check arrays still have sufficiently-many entries, then slice the longest non-zero vector
@@ -1264,38 +1260,10 @@ class System_state:
                 else:
                     lm_sar = {"is_success": 0}
 
-                # Binary version is only analysed when actually calculated for the _final (not _average) complexity:
-                if corresponding_binary is not None:
-                    (binary_complexity, binary_dc_graphical, binary_complexity_max
-                     ) = complexity_scaling_vector_analysis(
-                        x_val=x_val, y_val=binary_complexity,
-                    )
-                else:
-                    binary_complexity = {}
-                    binary_dc_graphical = None
-                    binary_complexity_max = None
-
-                # Whilst the population-weighted version is calculated for both the complexity_final and _average vers.
-                (pop_weight_complexity, pop_weight_dc_graphical, pop_weight_complexity_max
-                 ) = complexity_scaling_vector_analysis(
-                    x_val=x_val, y_val=population_weighted_complexity,
-                )
-
                 # record SAR
                 sar_report[network_key] = {
                     "is_cluster_success": 1,
                     "lm_sar": lm_sar,
-                }
-
-                # record complexity
-                complexity_report[network_key] = {
-                    "is_cluster_success": 1,
-                    "binary_complexity": binary_complexity,
-                    "binary_dc_graphical": binary_dc_graphical,
-                    "binary_complexity_max": binary_complexity_max,
-                    "pop_weight_complexity": pop_weight_complexity,
-                    "pop_weight_dc_graphical": pop_weight_dc_graphical,
-                    "pop_weight_complexity_max": pop_weight_complexity_max,
                 }
             else:
                 # set the default values
@@ -1303,199 +1271,309 @@ class System_state:
                     "is_cluster_success": 0,
                     "lm_sar": {},
                 }
-                complexity_report[network_key] = {
-                    "is_cluster_success": 0,
-                    "binary_complexity": {},
-                    "binary_dc_graphical": None,
-                    "binary_complexity_max": None,
-                    "pop_weight_complexity": {},
-                    "pop_weight_dc_graphical": None,
-                    "pop_weight_complexity_max": None,
-                }
+
 
             #
-            #
-            # ----------------------------- PARTITION analysis ----------------------------- #
-            num_reg_partitions = self.complexity_parameters["NUM_REG_PARTITIONS"]
-            num_evo_partitions = self.complexity_parameters["NUM_EVO_PARTITIONS"]
-            partition_success_threshold = self.complexity_parameters["PARTITION_SUCCESS_THRESHOLD"]
+            # ----------------------------- COMPLEXITY analysis ----------------------------- #
 
-            partition_dict = {
+            complexity_dict = {
                 "pw": {},
                 "binary": {},
             }
-            for base_type, base_values in partition_dict.items():
-                # [ inf / mean / sup, :] # partitioning value distribution across ALL partitions:
-                base_values["part_complexity"] = np.zeros([3,  max_delta])
-                # dist of inter-cluster complexity (between clusters) for single partition with best partitioning value:
-                base_values["inter_ideal_complexity"] = np.zeros([3, max_delta])
-                # dist of intra-cluster complexity (within clusters) for single partition with best partitioning value:
-                base_values["intra_ideal_complexity"] = np.zeros([3, max_delta])
-                base_values["sup_part_internal_complexity"] = {}  # dictionary of lists
-                # distribution of mean inter-cluster complexity (between clusters) across ALL partitions:
-                base_values["inter_dist_complexity"] = np.zeros([3, max_delta])
-                # distribution of mean intra-cluster complexity (within clusters) across ALL partitions:
-                base_values["intra_dist_complexity"] = np.zeros([3, max_delta])
-                base_values["part_complexity"][0, 1:] = 1.0  # for inf, the default value for delta=1 won't be iterated
-                base_values["inter_dist_complexity"][0, 1:] = 1.0  # ... over, so set that to 0, whilst the remainder
-                base_values["intra_dist_complexity"][0, 1:] = 1.0  # ... need to be 1 for the min() comparison to work.
-                base_values['part_minmax_delta'] = None
-                base_values['part_peak_value'] = None
-                base_values['part_target'] = None
-                base_values['part_peak_spectrum'] = None
-                base_values["num_successful_partitions"] = np.zeros(max_delta)
-            partition_dict["pw"]["network"] = sub_networks[network_key]
-            partition_dict["pw"]["normalised"] = True
-            partition_dict["pw"]["execute"] = True
-            if corresponding_binary is not None:
-                partition_dict["binary"]["network"] = corresponding_binary[network_key]
-                partition_dict["binary"]["normalised"] = False
-                partition_dict["binary"]["execute"] = True
-            else:
-                partition_dict["binary"]["execute"] = False
 
-            if max_delta > 2 and is_partition_analysis:
-                for base_type, base_values in partition_dict.items():
+            complexity_dict["pw"]["network"] = sub_networks[network_key]
+            complexity_dict["pw"]["normalised"] = True
+            complexity_dict["pw"]["execute"] = False ##TODO
+
+            if corresponding_binary is not None:
+                complexity_dict["binary"]["network"] = corresponding_binary[network_key]
+                complexity_dict["binary"]["normalised"] = False
+                complexity_dict["binary"]["execute"] = True
+            else:
+                complexity_dict["binary"]["execute"] = False
+
+            if is_complexity_analysis:
+                for base_type, base_values in complexity_dict.items():
                     # pw and (possibly) binary
                     if not base_values["execute"]:
                         continue  # skip the binary if False
+                    complexity_output = {}  # sub-dictionary of results
 
                     # iterate over cluster radius, starting at delta=2 and indexing at 1
+                    complexity_range = np.zeros(current_num_patches)  # [1,N] indexed at [0,N-1]
+                    max_delta = current_num_patches
+
+                    delta_cluster_information = {}  # store the current cluster and required information for each patch
+
                     for delta in range(2, max_delta + 1):
 
-                        # iterate over multiple attempts to draw successful partitions overall
-                        for i in range(num_reg_partitions + num_evo_partitions):
-                            if i < num_reg_partitions:
-                                # draw some partitions in the regular way, stepping over the starting patches
-                                initial_patch = i * int(current_num_patches / num_reg_partitions)
-                                is_evo = False
-                            else:
-                                # draw some partitions using the evolutionary method
-                                initial_patch = None
-                                is_evo = True
+                        running_success = 0
+                        running_complexity = 0.0
 
-                            (partition, partition_lookup, is_partition_success, partition_intra_complexity
-                             ) = draw_partition(sub_network=base_values["network"], size=delta,
-                                num_species=num_species, is_normalised=base_values["normalised"],
-                                                partition_success_threshold=partition_success_threshold,
-                                                initial_patch=initial_patch,
-                                                is_evo=is_evo
-                                                )
+                        # iterate over each patch as the starting position
+                        for i in range(current_num_patches):
 
-                            # We require at least half the elements to have been placed in clusters of the desired
-                            # size for the partition to be acceptable:
-                            if is_partition_success:
-                                base_values["num_successful_partitions"][delta - 1] += 1
+                            if delta == 2:
+                                # initially, pass in an empty cluster
+                                delta_cluster_information[i] = None
 
-                                inter_complexity = partition_analysis(sub_network=base_values["network"],
-                                                                        partition=partition,
-                                                                        partition_lookup=partition_lookup,
-                                                                        num_species=num_species,
-                                                                        is_normalised=base_values["normalised"])
+                            # Generate the cluster:
+                            # (Pass in the N-1 size cluster generated from this patch, since the "best" N-size cluster
+                            # starting from this patch would be identical to that for the first N-1 elements,
+                            # enabling a large efficiency saving.)
+                            is_success, cluster_complexity, cluster_information = generate_fast_cluster(
+                                sub_network=base_values["network"],
+                                size=delta,
+                                max_attempts=1,
+                                admissible_elements=[_ for _ in range(sub_networks[network_key]["num_patches"])],
+                                num_species=num_species,
+                                box_uniform_state="ensure_uniform",
+                                is_box=False,
+                                is_uniform=True,
+                                all_elements_admissible=True,
+                                initial_patch=i,
+                                initial_information=delta_cluster_information[i],
+                                return_undersized_cluster=False,
+                                is_normalised=base_values["normalised"],
+                            )[1:]
 
-                                # calculate the partitioning value:
-                                partition_delta = inter_complexity[1] * (1.0 - np.mean(partition_intra_complexity))
-                                # then update the partitioning values range for this delta
-                                base_values["part_complexity"] = distribution_recorder(
-                                    base_values["part_complexity"], partition_delta, delta - 1)
-                                # update inter_dist and intra_dist
-                                intra_current = np.mean(partition_intra_complexity)  # use the mean
-                                base_values["intra_dist_complexity"] = distribution_recorder(
-                                    base_values["intra_dist_complexity"], intra_current, delta - 1)
-                                inter_current = inter_complexity[1]  # use the mean
-                                base_values["inter_dist_complexity"] = distribution_recorder(
-                                    base_values["inter_dist_complexity"], inter_current, delta - 1)
+                            if is_success:
+                                # overwrite the cluster store
+                                delta_cluster_information[i] = cluster_information
 
-                                # we record the list of internal cluster complexities for best partition at this n
-                                if partition_delta == base_values["part_complexity"][2, delta - 1]:
-                                    # the list of internal cluster complexities - this is a dictionary (not matrix)
-                                    # so just index directly by the actual value of delta
-                                    base_values["sup_part_internal_complexity"][
-                                        delta] = partition_intra_complexity
-                                    # inter-cluster complexity (these are matrices, so first index is 0)
-                                    base_values["inter_ideal_complexity"][:, delta - 1] = inter_complexity
-                                    # intra-cluster complexity (these are matrices, so first index is 0)
-                                    base_values["intra_ideal_complexity"][0, delta - 1] = min(
-                                        partition_intra_complexity)
-                                    base_values["intra_ideal_complexity"][1, delta - 1] = np.mean(
-                                        partition_intra_complexity)
-                                    base_values["intra_ideal_complexity"][2, delta - 1] = max(
-                                        partition_intra_complexity)
+                            running_success += is_success
+                            running_complexity += cluster_complexity  # note that this is already size-normalised
 
-                                    # Record binary partition with sup value (over all delta) from 'all' subnetwork
-                                    if is_record_partition and network_key == "all" and base_type == "binary":
-                                        if partition_delta == max(base_values["part_complexity"][2, :]):
-                                            # note that this will overwrite if precisely occurs at larger delta
-                                            max_comp_binary_lookup = deepcopy(partition_lookup)
-
-                        if base_values["num_successful_partitions"][delta - 1] > 0:
-                            # note that we do not break if this fails, because in disconnected networks it may become
-                            # possible to partition properly at a larger delta (since there will be no "spillover" of
-                            # isolated patches not assigned to large enough clusters in the partition).
-                            #
-                            # normalise running sums [1, :] to obtain mean values over set of partitions at this delta:
-                            base_values["part_complexity"][1, delta - 1] = base_values["part_complexity"][1, delta - 1
-                                                                           ] / base_values["num_successful_partitions"][
-                                                                               delta - 1]
-                            base_values["inter_dist_complexity"][1, delta - 1] = base_values["inter_dist_complexity"][1,
-                            delta - 1] / base_values["num_successful_partitions"][delta - 1]
-                            base_values["intra_dist_complexity"][1, delta - 1] = base_values["intra_dist_complexity"][1,
-                            delta - 1] / base_values["num_successful_partitions"][delta - 1]
+                        if running_success > 0:
+                            complexity_range[delta-1] = running_complexity / running_success
+                        else:
+                            # if we could not find a cluster of size delta, exit the loop
+                            max_delta = delta - 1
+                            break
 
                     #--- iteration over delta ends.
+                    #
+                    # calculate and record the eight metrics:
+                    complexity_output["raw_complexity"] = complexity_range[max_delta-1]
+                    complexity_output["raw_complexity_scale"] = max_delta
 
-                    # convert the dictionaries of lists of intra-cluster complexity into a matrix for plot generation:
-                    complexity_threshold = np.linspace(0, 1, 21)
-                    output_matrix = np.zeros([max_delta, 21])  # [2, ..., N; 0, 0.05, 0.1, ... 1]
-                    for delta in range(1, max_delta + 1):
-                        for j in range(len(complexity_threshold)):
-                            if delta not in base_values["sup_part_internal_complexity"]: # keys for actual delta
-                                break
-                            for cluster in base_values["sup_part_internal_complexity"][delta]:
-                                if cluster <= complexity_threshold[j]:
-                                    # output matrix holds (for (delta, threshold)) the fraction of the patches which are
-                                    # successfully placed in a delta-sized cluster with <= threshold internal complexity
-                                    output_matrix[delta-1, j] += (delta /len(self.current_patch_list))
-                    base_values["internal_matrix"] = output_matrix
+                    # primary scale and alignment of local and global variations of complexity difference:
+                    if max_delta > 2:
 
-                    # determine the absolute best partitioning value:
-                    partition_sup_vector = base_values["part_complexity"][2, :]
-                    sup_value = np.max(partition_sup_vector)
-                    min_delta = 1 + np.min(np.where(partition_sup_vector == sup_value)[0])
-                    #  identify all classified peaks of the supremum partitioning value
-                    target_value = 0.5
-                    peak_range_requirement = 5  # how many elements on each side (this value - 1) we check
-                    peak_spectrum = []
+                        # "homogeneity centre" is the more useful as a continuous value to output and weight,
+                        # whilst scale is more for analysing and understanding a particular system.
 
-                    for delta_index, delta_value in enumerate(partition_sup_vector):
-                        comparison_vector_lower = partition_sup_vector[max(
-                            0, delta_index - peak_range_requirement + 1): max(0, delta_index)]
-                        comparison_vector_upper = partition_sup_vector[min(
-                            delta_index + 1, len(partition_sup_vector)
-                        ): min(delta_index + peak_range_requirement, len(partition_sup_vector))]
-                        comparison_vector = np.concatenate((comparison_vector_lower,
-                                                            comparison_vector_upper))
+                        difference_high = np.zeros(max_delta) # index m=0, ..., max_delta-1 (leave [0:1] empty)
+                        difference_low = np.zeros(max_delta)
+                        difference_best = np.zeros(max_delta)
+                        difference_raw = np.zeros(max_delta)
 
-                        if len(comparison_vector) > 0 and delta_value > max(np.max(
-                                comparison_vector), target_value):
-                            # peak identified, subject to some criteria
-                            peak_spectrum.append((delta_index + 1, delta_value))
+                        for j in range(2, max_delta):
+                            # We look at three ways of measuring changes in complexity from size n to n+1 clusters:
+                            #
+                            # difference_low (a.k.a. global difference) looks at difference in mean above and below
+                            # this size of n. Peak typically identifies the SMALLEST embedded cluster pattern size.
+                            difference_low[j] = np.mean(complexity_range[j:]) - np.mean(complexity_range[1:j])
 
-                    base_values['part_minmax_delta'] = int(min_delta)
-                    base_values['part_peak_value'] = sup_value
-                    base_values['part_target'] = target_value
-                    base_values['part_peak_spectrum'] = peak_spectrum
+                            # difference_high (a.k.a. local difference) looks at the increase in complexity from size
+                            # n to size n+1, relative to the greatest theoretical increase by adding to a homogeneous
+                            # cluster of size n. Peak typically identifies the LARGEST embedded cluster pattern size.
+                            difference_high[j] = (complexity_range[j] - complexity_range[j - 1]) * (
+                                    (j + 1) ** 2 - np.mod((j + 1), 2)) / (4.0 * j)
 
-                # --- iteration over "pw", "binary" (if applicable) ends.
+                            # further dividing this by size n, so that a greater number of clusters (of smaller size)
+                            # have a proportionally greater weighting, gives difference_best, which we take as the most
+                            # reliable identifier of what a human might consider to be the size of an embedded pattern.
+                            difference_best[j] = (complexity_range[j] - complexity_range[j - 1]) * (
+                                    (j + 1) ** 2 - np.mod((j + 1), 2)) / (4.0 * j ** 2.0)
 
-                if is_record_partition and network_key == "all" and max_comp_binary_lookup is not None:
+                            # for use in a new attempt at the patterning centre of mass:
+                            difference_raw[j] = complexity_range[j] - complexity_range[j - 1]
+
+                            # Why do other methods sometimes fail?
+                            # Partitioning:
+                            #   - Fundamentally unsuitable to identify patterns at size [N/2, N-1].
+                            #   - Typically fails to embedded patterns of clusters within a larger structure, usually
+                            #       seeing higher-level patterning that takes the highly-homogeneous wrapping around the
+                            #       embedded clusters as one large cluster in the partition.
+                            #   - Not predictable as the signal may be very weak.
+                            #
+                            # Looking at max(complexity_range) is unreliable where there are embedded clusters of
+                            #   multiple sizes, as it will sometimes identify the larger (but not largest) embedded
+                            #   cluster, as sampling larger may minimise the possibility of homogeneous clusters.
+
+                        # now seek the greatest values of each:
+                        alignment_low = np.max(difference_low)
+                        alignment_best = np.max(difference_best)
+                        alignment_high = np.max(difference_high)
+                        complexity_range_trim = complexity_range[0:max_delta]  # need if max_delta < current_num_patches
+
+
+                        ## TODO Need to be clear on the reliability and usefulness of SAR, abundance, and all the
+                        ## TODO other correlation and size metrics that I have added in. WHAT IS IT AND HOW TO USE IT?
+                        # and the LARGEST scale at which this alignment is achieved:
+                        primary_scale_low = int(np.where(difference_low == alignment_low)[0][-1])
+                        primary_scale_best = int(np.where(difference_best == alignment_best)[0][-1])
+                        primary_scale_high = int(np.where(difference_high == alignment_high)[0][-1])
+                        # use [0] to extract array from tuple, [-1] to obtain final value, cast as int() to convert
+                        # from np.int64 so result is printable.
+                        #
+
+                        if np.mean(complexity_range) != 0.0:
+                            # rescale global alignment (low) when reporting relative clean-ness of left/right gathering
+                            alignment_low /= np.mean(complexity_range)
+
+                        complexity_output["primary_scale_low"] = primary_scale_low
+                        complexity_output["alignment_low"] = alignment_low
+                        complexity_output["primary_scale_best"] = primary_scale_best
+                        complexity_output["alignment_best"] = alignment_best
+                        complexity_output["primary_scale_high"] = primary_scale_high
+                        complexity_output["alignment_high"] = alignment_high
+                        complexity_output["complexity_range"] = complexity_range_trim
+                        complexity_output["difference_low"] = difference_low
+                        complexity_output["difference_best"] = difference_best
+                        complexity_output["difference_high"] = difference_high
+
+                        # centre of complexity (analogous to centre of mass, for complexity over scales)
+                        sigma = 0.0
+                        norm_sigma_weighted = 0.0
+                        un_norm_sigma_weighted = 0.0
+                        for k in range(2, max_delta):
+                            if difference_raw[k] > 0.0:
+                                # only increase
+                                sigma += difference_raw[k]
+                                un_norm_sigma_weighted += k * difference_raw[k]
+                                norm_sigma_weighted += (k-2) * difference_raw[k]
+
+                        complexity_output["is_complexity_graphical"] = True  # identifier flag for plotting function
+                        if sigma > 0.0:
+
+                            # We use "increases in _raw (normalised) complexity", and determine the centre of
+                            # mass of this over scale.
+                            # Thus, we are essentially obtaining a CoM of patterning scales, with the strength of
+                            # patterning at a given scale being detected as we break out of that scale and observe
+                            # disruption (i.e. a relative increase in complexity over these scales) at the scale above.
+                            # This can be employed all the way up to scale max_delta - 1, and if no complexity is ever
+                            # detected then we assume a default patterning centre at full scale (max_delta).
+                            #
+                            # Note that this method was required because if we simply looked at complexity directly,
+                            # then patterning at cluster size M would mean both particularly low complexity at scale M
+                            # and particularly high complexity at scale M+1, meaning that these signals would obscure
+                            # each other to some extent.
+                            #
+                            homogeneity_centre = un_norm_sigma_weighted / sigma
+                            homogeneity_centre_normalised = norm_sigma_weighted / ( (max_delta-2) * sigma)
+                            complexity_output["homogeneity_centre"] = homogeneity_centre
+                            complexity_output["homogeneity_centre_normalised"] = homogeneity_centre_normalised
+                        else:
+                            # If zero complexity, default to full system size
+                            complexity_output["homogeneity_centre"] = max_delta
+                            complexity_output["homogeneity_centre_normalised"] = 1.0
+
+                    base_values[f"complexity_{network_key}_{base_type}"] = complexity_output
+                complexity_report[network_key] = complexity_dict  # save  results, identified by network key (0, 1, all)
+
+            #
+            # ----------------------------- PARTITION analysis ----------------------------- #
+
+            if network_key == "all" and corresponding_binary is not None and is_record_partition and max_delta > 2:
+                # for binary state interpretations of the full ('all') network only, we conduct a partition analysis
+                # and output the best partitioning scale and the range of partitioning alignments (to plot over scale
+                # if desired)
+
+                num_reg_partitions = self.complexity_parameters["NUM_REG_PARTITIONS"]
+                num_evo_partitions = self.complexity_parameters["NUM_EVO_PARTITIONS"]
+                partition_success_threshold = self.complexity_parameters["PARTITION_SUCCESS_THRESHOLD"]
+                network = corresponding_binary[network_key]
+                best_partition_alignment = 0.0
+                best_partition_scale = 0.0
+                best_partition_intra_complexity = 0.0
+                best_partition_inter_complexity = 0.0
+
+                # partition needs to include at least two clusters - so max size is half the network:
+                max_part_delta = int((max_delta + 1) / 2)
+                # [ inf / mean / sup, :] # partitioning value distribution across ALL partitions:
+                partition_array = np.zeros([3, max_part_delta])
+                max_comp_binary_lookup = None
+
+                # iterate over cluster radius, starting at delta=2 and indexing at 1:
+                for delta in range(2, max_part_delta):
+                    running_success = 0
+
+                    # iterate over multiple attempts to draw successful partitions overall
+                    for i in range(num_reg_partitions + num_evo_partitions):
+                        if i < num_reg_partitions:
+                            # draw some partitions in the regular way, stepping over the starting patches
+                            initial_patch = i * int(current_num_patches / num_reg_partitions)
+                            is_evo = False
+                        else:
+                            # draw some partitions using the evolutionary method
+                            initial_patch = None
+                            is_evo = True
+
+                        (partition, partition_lookup, is_partition_success, partition_intra_complexity
+                         ) = draw_partition(sub_network=network, size=delta,
+                                            num_species=num_species, is_normalised=False,
+                                            partition_success_threshold=partition_success_threshold,
+                                            initial_patch=initial_patch,
+                                            is_evo=is_evo
+                                            )
+                        running_success += is_partition_success
+
+                        # We require at least half the elements to have been placed in clusters of the desired
+                        # size for the partition to be acceptable:
+                        if is_partition_success:
+                            intra_complexity = np.mean(partition_intra_complexity)
+                            inter_complexity = partition_analysis(sub_network=network,
+                                                                  partition=partition,
+                                                                  partition_lookup=partition_lookup,
+                                                                  num_species=num_species,
+                                                                  is_normalised=False)[1]
+
+                            # calculate the partitioning value:
+                            partition_alignment = inter_complexity * (1.0 - intra_complexity)
+
+                            # then update the partitioning values range for this delta
+                            partition_array = distribution_recorder(partition_array, partition_alignment, delta - 1)
+
+                            # Record binary partition with sup value (over all delta) from 'all' subnetwork
+                            if partition_alignment >= best_partition_alignment:
+                                # note that this will overwrite if precisely occurs at larger delta
+                                max_comp_binary_lookup = deepcopy(partition_lookup)
+                                best_partition_alignment = partition_alignment
+                                best_partition_scale = delta
+                                best_partition_intra_complexity = intra_complexity
+                                best_partition_inter_complexity = inter_complexity
+
+                    if running_success == 0:
+                        # no successful partitions at the required delta.
+                        break
+                    else:
+                        # note that we do not break if this fails, because in disconnected networks it may become
+                        # possible to partition properly at a larger delta (since there will be no "spillover" of
+                        # isolated patches not assigned to large enough clusters in the partition).
+                        #
+                        # normalise running sums [1, :] to obtain mean values over set of partitions at this delta:
+                        partition_array[1, delta - 1] = partition_array[1, delta - 1] / running_success
+
+                partition_report = {
+                    "best_partition_alignment": best_partition_alignment,
+                    "best_partition_scale": best_partition_scale,
+                    "best_partition_intra_complexity": best_partition_intra_complexity,
+                    "best_partition_inter_complexity": best_partition_inter_complexity,
+                    "is_partition_graphical": True,  # flag for the plotting functions to find this
+                    "partition_array": partition_array,
+                }
+                if max_comp_binary_lookup is not None:
                     # Highest-complexity binary partition from the 'all' subnetwork is recorded
                     for patch in self.patch_list:
                         patch.partition_code = int(max_comp_binary_lookup[patch.number])
 
-            partition_dict["is_partition_graphical"] = True  # identifier for plotting
-            partition_report[network_key] = partition_dict  # save the results, identified by network key (0, 1, all)
         return sar_report, complexity_report, partition_report
+
+
+    #################################################################################################################
+    #################################################################################################################
 
     def count_diversity(self, sub_network, cluster):
         # count the number of species present in the population array of this sub_network, whose relatively-nth patches

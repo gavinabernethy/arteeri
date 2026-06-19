@@ -20,7 +20,7 @@ master_para = {
             "IS_SIMULATION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
             "NUM_TRANSIENT_STEPS": 1000,
             "NUM_RECORD_STEPS": 1000,
-            "NUM_PATCHES": 100,
+            "NUM_PATCHES": 144,
             # ----------------------------------------- #
 
             "MODEL_TIME_TYPE": "discrete",  # continuous ODEs ('continuous') or discrete maps ('discrete')?
@@ -77,7 +77,7 @@ master_para = {
                     "MIN_SCORE": None,
                     "MAX_SCORE": None,
                     "HABITAT_SCORES": {0: [1.0, 1.0],
-                                       1: [1.0, 1.0],
+                                       1: [0.0, 1.0],
                                        },
                 },
             },
@@ -85,7 +85,7 @@ master_para = {
             # --- Initial choice of the above species and habitats that should actually be present at the start --- #
 
             # Now indicate which species from the "SPECIES_TYPES" keys that you want to be present at the beginning.
-            "INITIAL_SPECIES_SET": {0, 1},  # each must exist as a key in the types dictionary, ordering not needed
+            "INITIAL_SPECIES_SET": {0},  # each must exist as a key in the types dictionary, ordering not needed
 
             # each must be present in the types dictionary, ordering not needed
             # THIS ALSO NEEDS TO BE SET BEFORE SPATIAL HABITAT GENERATION!
@@ -103,10 +103,15 @@ master_para = {
 
             # Parameters for conducting the complexity analysis - increasing these can be computationally-expensive.
             "COMPLEXITY_ANALYSIS": {
+                # for SAR:
                 "NUM_CLUSTER_DRAWS": 100,  # how many samples do we try to draw for each delta?
                 "NUM_CLUSTER_DRAW_ATTEMPTS": 20,  # how many attempts to draw each sample (may fail if disconnected)?
-                "MAX_DELTA": 64,  # maximum delta is min(num_patches_in_subnetwork/2 , this_value)
-                "IS_PARTITION_ANALYSIS": True,  # toggle partition analysis to determine resolution for max complexity
+                #
+                # for complexity:
+                "IS_COMPLEXITY_ANALYSIS": True,  # toggle complexity analysis to determine resolution for max complexity
+                #
+                # for partition:
+                "IS_PARTITION_ANALYSIS": True,  # toggle partition analysis to draw best partition
                 "NUM_EVO_PARTITIONS": 10,
                 "NUM_REG_PARTITIONS": 10,
                 "PARTITION_SUCCESS_THRESHOLD": 0.8,  # what fraction (of the max possible) patches must be in clusters
@@ -127,20 +132,21 @@ master_para = {
             #
             # Drawing the visual layout of the network (note the only simulation impact that take any account of the
             # patch.position are "IS_LATTICE_WRAPPED" and the cluster type "position_box"):
-            "GRAPH_LAYOUT": "grid",  # choices are "grid", "tree", "space_filling_curve,
-            #  "spiral", "cliquey_network", "ring", "star", "rgg"
+            "GRAPH_LAYOUT": "grid",
+            #  choices are:
+            #  "grid", "tree", "space_filling_curve, "spiral", "cliquey_network", "ring", "star", "rgg"
 
             "ADJACENCY_MANUAL_SPEC": None,  # should be None if we want to generate the patch adjacency matrix by
             # other means, and a list (length = num_patches) of lists (length = num_patches) if we want to use it.
 
-            "MINIMUM_CONNECTED_SUBGRAPH_SIZE": 50, # if >1, this connects clusters until the largest cluster is at
+            "MINIMUM_CONNECTED_SUBGRAPH_SIZE": 1, # if >1, this connects clusters until the largest cluster is at
             # least this large. If equal to num_patches, this ensures that the whole graph is connected, whilst
             # attempting to respect the relative positioning of patches in order to preserve the graph_type topology
             # as best possible.
 
-            "LATTICE_GRAPH_CONNECTIVITY": 0.0,
+            "LATTICE_GRAPH_CONNECTIVITY": 1.0,
             "IS_LATTICE_INCLUDE_DIAGONALS": False,
-            "IS_LATTICE_WRAPPED": True,  # should only be used for GRAPH_TYPE 'lattice' and GRAPH_LAYOUT 'grid'.
+            "IS_LATTICE_WRAPPED": False,  # should only be used for GRAPH_TYPE 'lattice' and GRAPH_LAYOUT 'grid'.
             "RANDOM_GRAPH_CONNECTIVITY": None,
             "SMALL_WORLD_NUM_NEIGHBOURS": None,  # if num_patches > 2, this need to be at least 2 or graph fails
             "SMALL_WORLD_SHORTCUT_PROBABILITY": None,
@@ -151,27 +157,39 @@ master_para = {
             "RGG_RADIUS": 0.2,  # for RGG networks
             #
             # Cliquey Network options:
-            "WITHIN_CLIQUE_PROBABILITY": 0.8,  # for cliquey networks
-            "BETWEEN_CLIQUE_PROBABILITY": 0.01,  # for cliquey networks
-            "NUMBER_OF_CLIQUES": 2,  # for cliquey networks
+            "WITHIN_CLIQUE_PROBABILITY": 0.68,  # for cliquey networks
+            "BETWEEN_CLIQUE_PROBABILITY": 0.05,  # for cliquey networks
+            "NUMBER_OF_CLIQUES": 5,  # for cliquey networks
             "IS_HABITAT_CLIQUE": False,  # if true then cliques will have uniform habitat type
             #
             # Determine habitat type:
             "IS_HABITAT_PROBABILITY_REBALANCED": True,  # are habitat probabilities sequentially biased to recover?
-            "HABITAT_TYPE_MANUAL_ALL_SPEC": None, # should be None if we want to generate habitats by probability,
+            "HABITAT_TYPE_MANUAL_ALL_SPEC": [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                             ], # should be None if we want to generate habitats by probability,
                 # otherwise a list of the habitat nums
             "HABITAT_SPATIAL_AUTO_CORRELATION": 0.8,  # in range [-1, 1]
             "HABITAT_TYPE_MANUAL_OVERWRITE": None,  # set this to None or empty dict, unless you want
             # to manually specify the habitat types of only certain patches in an otherwise randomly-generated system.
             # If you want to specify ALL patches then use the MANUAL_ALL_SPEC option instead.
             "IS_HABITAT_CLUSTERS": False,  # if True then all else ignored except the following two options...
-            "HABITAT_CLUSTER_SIZE": [],  # if IS_HABITAT_CLUSTERS, then what size of clusters should be drawn?
+            "HABITAT_CLUSTER_SIZE": 9,  # if IS_HABITAT_CLUSTERS, then what size of clusters should be drawn?
                 # This should be either a single value for all clusters to be the same, or a list of the desired cluster
                 # sizes to be sequentially alternated through. If IS_BIND_HABITAT_TO_CLUSTER_SIZE then this needs to be
                 # the same length as the number of habitats at generation. Otherwise, this is not bound to specific
                 # habitat types, so simply list the range of same-habitat sizes desired and each cluster is assigned
                 # a habitat type to minimise overlapping boundaries.
-            "HABITAT_CLUSTER_TYPE_STR": None,  # cluster topology (box, star, chain, random, disconnected).
+            "HABITAT_CLUSTER_TYPE_STR": "chess_box",  # cluster topology (box, star, chain, random, disconnected).
             # But also select "chess_box" to use "box" but with constraints to resemble a chess board. Note that this
             # has limited effectiveness if used in conjunction with different cluster sizes, so most effective if
             # content with a single cluster size across all habitat types.
@@ -185,7 +203,7 @@ master_para = {
                 "PATCH_PROPERTY_RULE": "auto_correlation",  # 'manual', 'random_uniform', 'random_normal',
                     # 'habitat_normal', 'clique_normal', 'balanced_tree_self_similar', 'auto_correlation', 'gradient'
                 "PATCH_PROPERTY_MANUAL_SPEC": None,
-                "MIN_VALUE": 0.1,  # should not actually be set to 0, as a size=0 patch causes all kinds of errors
+                "MIN_VALUE": 0.9,  # should not actually be set to 0, as a size=0 patch causes all kinds of errors
                 "MAX_VALUE": 1.0,
                 "PATCH_PROPERTY_NORMAL_MEAN": 0.5,
                 "PATCH_PROPERTY_NORMAL_SD": 0.1,
@@ -245,7 +263,7 @@ master_para = {
             "IS_PLOT": True,  # do you plot ANY final graphs? Must be enabled to save any subsets controlled below.
             "IS_PLOT_DISTANCE_METRICS_LM": False,  # Do you plot the distance-metric linear models (with
             # scatter plots of the base data, IF COLLECTED - see option in main_para)?
-            "IS_PLOT_COMPLEXITY": False,  # Do you plot the complexity power laws?
+            "IS_PLOT_COMPLEXITY": True,  # Do you plot the complexity power laws?
             "IS_RECORD_AND_PLOT_LESSER_LM": False,  # if True, then also attempt to fit, store, and then plot _base,
             # _nz, and shifted (less reliable) fitted linear models for inter_species_predictions.
             "PLOT_INIT_NETWORK": True,  # do we plot the initial network before the simulation (before species pathing)?
