@@ -20,7 +20,7 @@ master_para = {
             "IS_SIMULATION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
             "NUM_TRANSIENT_STEPS": 1000,
             "NUM_RECORD_STEPS": 1000,
-            "NUM_PATCHES": 144,
+            "NUM_PATCHES": 10,
             # ----------------------------------------- #
 
             "MODEL_TIME_TYPE": "discrete",  # continuous ODEs ('continuous') or discrete maps ('discrete')?
@@ -53,7 +53,7 @@ master_para = {
             "HABITAT_TYPES": {
                 # Key (indexing) must be non-negative integers without gaps. Value can be any given name.
                 0: 'habitat_type_0',
-                1: 'habitat_type_1',
+                # 1: 'habitat_type_1',
             },
             "GENERATED_SPEC": {
                 #
@@ -68,7 +68,7 @@ master_para = {
                     # If used, this needs to have keys from 0, ...,  total_possible_habitats, indexing lists with
                     # length equal to the total possible number of scores (i.e. the number of species)
                     "HABITAT_SCORES": {0: [1.0, 1.0],
-                                       1: [0.0, 1.0],
+                                       # 1: [0.0, 1.0],
                                        },
                 },
                 "TRAVERSAL": {
@@ -77,7 +77,7 @@ master_para = {
                     "MIN_SCORE": None,
                     "MAX_SCORE": None,
                     "HABITAT_SCORES": {0: [1.0, 1.0],
-                                       1: [0.0, 1.0],
+                                       # 1: [0.0, 1.0],
                                        },
                 },
             },
@@ -87,9 +87,12 @@ master_para = {
             # Now indicate which species from the "SPECIES_TYPES" keys that you want to be present at the beginning.
             "INITIAL_SPECIES_SET": {0},  # each must exist as a key in the types dictionary, ordering not needed
 
-            # each must be present in the types dictionary, ordering not needed
+            # Similarly, indicate which habitats from the HABITAT_TYPES dictionary you want to actually be used in the
+            # initial generation process. (For example, you might exclude a habitat type here if it is intended to be
+            # only introduced by a later perturbation.)
             # THIS ALSO NEEDS TO BE SET BEFORE SPATIAL HABITAT GENERATION!
-            "INITIAL_HABITAT_SET": {0, 1},
+            "INITIAL_HABITAT_SET": {0},   # each must be present in the types dictionary, ordering not needed
+
             # if the following is None then probabilities are treated as uniform when combined with auto-correlation
             "INITIAL_HABITAT_BASE_PROBABILITIES": None,  # this should be a vector of length equal the TOTAL set of
             # habitats - NOT just those included in the initial set (they should be assigned probability 0.0).
@@ -122,8 +125,8 @@ master_para = {
         {
             # This set of parameters is accessed during the execution of sample_spatial_data.py for generating
             # the spatial network files that are then used in the simulation.
-            "SPATIAL_TEST_SET": 1,
-            "SPATIAL_DESCRIPTION": "artemis_01",
+            "SPATIAL_TEST_SET": 1,  # a unique ID if you want to save this spatial network arrangement.
+            "SPATIAL_DESCRIPTION": "artemis_01",  # this is a free-text name you can give to the spatial network.
             #
             # Network topology:
             "GRAPH_TYPE": "lattice", # choices are: "manual", "lattice", "line", "ring", "star",
@@ -164,19 +167,7 @@ master_para = {
             #
             # Determine habitat type:
             "IS_HABITAT_PROBABILITY_REBALANCED": True,  # are habitat probabilities sequentially biased to recover?
-            "HABITAT_TYPE_MANUAL_ALL_SPEC": [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                             ], # should be None if we want to generate habitats by probability,
+            "HABITAT_TYPE_MANUAL_ALL_SPEC": None, # should be None if we want to generate habitats by probability,
                 # otherwise a list of the habitat nums
             "HABITAT_SPATIAL_AUTO_CORRELATION": 0.8,  # in range [-1, 1]
             "HABITAT_TYPE_MANUAL_OVERWRITE": None,  # set this to None or empty dict, unless you want

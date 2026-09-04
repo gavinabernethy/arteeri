@@ -108,6 +108,9 @@ class Local_population:
         self.growth_function = {
             "malthusian": self.growth_malthusian,
             "logistic": self.growth_logistic,
+            "sine_map": self.growth_sine_map,
+            "tent_map": self.growth_tent_map,
+            "shift_map": self.growth_shift_map,
         }
         self.current_growth_vector_offset = 0
         self.current_direct_vector_offset = 0
@@ -140,14 +143,14 @@ class Local_population:
             self.population = np.random.normal(
                 loc=self.species.initial_population_para["GAUSSIAN_MEAN"],
                 scale=self.species.initial_population_para["GAUSSIAN_ST_DEV"])
-        elif self.species.initial_population_mechanism == "random_binomial":
-            probability = self.species.initial_population_para["BINOMIAL_PROBABILITY"]
-            self.population = self.species.initial_population_para["BINOMIAL_MAXIMUM_MULTIPLIER"] * \
-                              np.random.rand() * np.random.binomial(n=1, p=probability)
         elif self.species.initial_population_mechanism == "constant_binomial":
             probability = self.species.initial_population_para["BINOMIAL_PROBABILITY"]
             self.population = self.species.initial_population_para[
                                   "BINOMIAL_MAXIMUM_MULTIPLIER"] * np.random.binomial(n=1, p=probability)
+        elif self.species.initial_population_mechanism == "random_binomial":
+            probability = self.species.initial_population_para["BINOMIAL_PROBABILITY"]
+            self.population = self.species.initial_population_para["BINOMIAL_MAXIMUM_MULTIPLIER"] * \
+                              np.random.rand() * np.random.binomial(n=1, p=probability)
         elif self.species.initial_population_mechanism == "habitat_binomial":
             # A habitat-specific probability of spawning (with fixed size)
             probability = self.species.initial_population_para["HABITAT_TYPE_NUM_BINOMIAL_DICT"][patch.habitat_type_num]
@@ -158,7 +161,6 @@ class Local_population:
             probability = self.species.initial_population_para["CLIQUE_BINOMIAL_DICT"][patch.clique_membership]
             self.population = self.species.initial_population_para[
                                   "BINOMIAL_MAXIMUM_MULTIPLIER"] * np.random.binomial(n=1, p=probability)
-
         elif self.species.initial_population_mechanism == "patch_vector":
             patch_vector = self.species.initial_population_para["PATCH_VECTOR"]
             # check for errors

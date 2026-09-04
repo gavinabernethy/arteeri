@@ -6,13 +6,26 @@ default_species = {
     "CORE_PARA":  # can be None, and default values used (see Species.__init__()).
         {
         "MINIMUM_POPULATION_SIZE": 1.0,
-        "LIFESPAN": 1,
+        "LIFESPAN": 1,  # incorporated into logistic map models for explicit mortality specification
         "PREDATOR_LIST": [],  # LEAVE BLANK - generated from predators' properties. Holds which species predate this.
-        "SEASONAL_PERIOD": 0,  # used in the growth and direct impact offsets
+        "SEASONAL_PERIOD": 0,  # Only used in the growth and direct impact offsets
     },
     "INITIAL_POPULATION_PARA":  # can be None, and default values used (see Species.__init__()).
         {
         "INITIAL_POPULATION_MECHANISM": "random_binomial",
+            # Options:
+            # - "constant"
+            # - "gaussian" (requires _MEAN and _ST_DEV)
+            # - "random_binomial" (requires _PROBABILITY and _MAXIMUM_MULTIPLIER scaled by values drawn from [0,1])
+            # - "constant_binomial" (requires _PROBABILITY and _MAXIMUM_MULTIPLIER as the constant value)
+            # - "habitat_binomial" (habitat-specific probability, set by "HABITAT_TYPE_NUM_BINOMIAL_DICT",
+            #       of spawning with fixed size _MAXIMUM_MULTIPLIER).
+            # - "clique_binomial" (in a clique network topology, this uses a clique-specific probability set by
+            #       "CLIQUE_BINOMIAL_DICT" of spawning with fixed size _MAXIMUM_MULTIPLIER).
+            # - "patch_vector" (specify precise values for each patch in list "PATCH_VECTOR" of length == num. patches)
+            # - "patch_vector_gaussian" ("PATCH_VECTOR" provides a patch-specific scaling of the initial population,
+            #       which is drawn for each patch from the normal distribution specified by _MEAN and _ST_DEV).
+
         "IS_ENSURE_MINIMUM_POPULATION": False,  # note that this overwrites even an explicit patch_vector
         "CONSTANT_VALUE": None,
         "GAUSSIAN_MEAN": None,
@@ -26,6 +39,12 @@ default_species = {
     "GROWTH_PARA":  # can be None, and default values used (see Species.__init__()).
         {
             "GROWTH_FUNCTION": "logistic",
+            # Options:
+            # - "malthusian" function is x_{n+1} = (r - 1/lifespan) * x_{n}
+            # - "logistic" function is x_{n+1} = x_{n} * (r - 1/lifespan - max(1, r-1/lifespan) * competitors/capacity)
+            # - "sine_map" function is x_{n+1} = a*sin(bx + c) + d where a-d are the CML_PARA list.
+            # - "tent_map" function is x_{n+1} = a*min( x_{n}, b - x_{n} ) + c where a-c are the CML_PARA list.
+            # - "shift_map" function is x_{n+1} = {ax_{n} if x_{n} < 1/a; ax_{n} - 1 if 1/a < x_{n}} for a in CML_PARA.
             "R": {
                 "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                 "constant_value": 5.0,
@@ -69,6 +88,11 @@ default_species = {
     "PREDATION_PARA":  # can be None, and default values used (see Species.__init__()).
         {
             "PREDATION_FUNCTION": "lotka_volterra",
+            # Options:
+            # - "lotka_volterra"
+            # - "holling_II"
+            # - "beddington_deangelis"
+            # - "ratio_dependent"
             "PREY_DICT": {
                 "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                 "constant_value": {},  # dictionary with name: [z-score, preference boost]
@@ -76,6 +100,23 @@ default_species = {
                 "vector_exp": None,  # [value_0, value_1, ..., value_period]
                 "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
             },
+            "PREDATION_RATE": {
+                # attack rate used in all models of predation
+                "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
+                "constant_value": 0.0,
+                "period": None,
+                "amplitude": None,
+                "phase_shift": None,
+                "vertical_shift": None,
+                "vector_exp": None,  # [value_0, value_1, ..., value_period]
+                "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
+                "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
+                "logistic_r": None,  # r-value of the logistic map to generate the time-series
+                "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
+            },
+            "B" : None,  # saturation parameter used in Holling II, Beddington-deAngelis, and ratio-dependent FR.
+            "C" : None,  # parameter used in Beddington-deAngelis and ratio-dependent functional responses.
+
             "IS_NONLOCAL_FORAGING": False,
             "MINIMUM_LINK_STRENGTH_FORAGING": {
                 "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
@@ -130,19 +171,6 @@ default_species = {
                 "logistic_r": None,  # r-value of the logistic map to generate the time-series
                 "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
             },
-            "PREDATION_RATE": {
-                "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
-                "constant_value": 0.0,
-                "period": None,
-                "amplitude": None,
-                "phase_shift": None,
-                "vertical_shift": None,
-                "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
-            },
             "PREDATION_PRAGMATISM": {
                 "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                 "constant_value": 0.5,  # in the range [0,+INF). Determines when preferences considered.
@@ -182,7 +210,16 @@ default_species = {
         {
             "IS_DISPERSAL": True,  # This MUST NOT be temporally-varied.
             "DISPERSAL_MECHANISM": {
-                # CHOOSE FROM: 'step_poly', 'diffusion', 'stochastic_quantity', 'stochastic_binomial', 'adaptive'
+                # Options:
+                # - "diffusion" (simple diffusion weighted by species mobility, species-and-habitat-specific traversal
+                #       score, and the overall movement parameter)
+                # - "stochastic_quantity" (same as diffusion, but scaled by a random value from the unit interval).
+                # - "stochastic_binomial" (same as diffusion, with emigration probability weighted by species mobility).
+                # - "adaptive" (emigration scaled by the fractional decline in the local population due to feeding
+                #       and reproduction, habitat-specific traversal, dispersal mobility, overall movement parameter).
+                # - "step_poly" (Allows two separate polynomials, whose order and coefficients in COEFFICIENTS_LISTS.
+                #       These apply separately depending on whether the local population is above or below its
+                #       species-specific threshold fraction of its patch-specific carrying capacity.)
                 "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                 "constant_value": "step_poly",
                 "period": None,

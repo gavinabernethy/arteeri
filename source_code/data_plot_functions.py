@@ -7,7 +7,6 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.cm import ScalarMappable
 import os.path
 from copy import deepcopy
-from matplotlib.pyplot import xlabel, ylabel
 
 
 # ----------------------------------------------- FIGURE MANAGEMENT ----------------------------------------------- #
@@ -131,7 +130,7 @@ def create_patches_plot(patch_list, color_property, file_path, path_list=None, p
                     data_val = None
             else:
                 # label patches with the colour matrix unless an attribute specified
-                data_val = color_property[patch_num, 0]
+                data_val = color_property[patch_num]
             if data_val is not None:
                 # format the patch labels
                 if type(data_val) in [int, float]:
@@ -594,7 +593,7 @@ def patch_plot_with_local_time_series(patch_list, adjacency_path_list, species_s
 
 def plot_current_local_population_attribute(patch_list, sim_path, attribute_name, step, species,
                                             adjacency_path_list, sub_attr=None):
-    attribute_matrix = np.zeros([len(patch_list), 1])
+    attribute_matrix = np.zeros([len(patch_list)])
     for patch in patch_list:
         # locate the species
         for local_population in patch.local_populations.values():
@@ -602,7 +601,7 @@ def plot_current_local_population_attribute(patch_list, sim_path, attribute_name
                 value = getattr(local_population, attribute_name)
                 if sub_attr is not None:
                     value = value[sub_attr]
-                attribute_matrix[patch.number, 0] = value
+                attribute_matrix[patch.number] = value
                 break
     if sub_attr is not None:
         file_path = f"{sim_path}/{step}/figures/species_attributes/" \
@@ -766,17 +765,17 @@ def plot_network_properties(patch_list, sim_path, step, adjacency_path_list,
                 file_suffix = file_pre_suffix
             else:
                 file_suffix = file_pre_suffix + '_' + str(sub_attr)
-            color_matrix = np.zeros([len(patch_list), 1])
+            color_vector = np.zeros([len(patch_list)])
             for patch in patch_list:
                 if sub_attr is None:
                     patch_attribute = getattr(patch, properties[prop]["attribute_id"])
                     file_suffix = file_pre_suffix
                 else:
                     patch_attribute = getattr(patch, properties[prop]["attribute_id"])[sub_attr]
-                color_matrix[patch.number, 0] = patch_attribute
+                color_vector[patch.number] = patch_attribute
 
             file_path = f"{sim_path}/{step}/figures/network_properties/{prop}{file_suffix}.png"
-            create_patches_plot(patch_list=patch_list, color_property=color_matrix, file_path=file_path,
+            create_patches_plot(patch_list=patch_list, color_property=color_vector, file_path=file_path,
                                 use_color_bar=properties[prop]["use_color_bar"],
                                 label_patches=properties[prop]["label_patches"],
                                 patch_label_attr=properties[prop]["patch_label_attr"],
@@ -853,7 +852,7 @@ def plot_interactions(patch_list, adjacency_path_list, sim_path, step):
     habitat_matrix = np.zeros([len(patch_list), 1])
     for patch in patch_list:
         # What is the habitat type number?
-        habitat_matrix[patch.number, 0] = patch.habitat_type_num
+        habitat_matrix[patch.number] = patch.habitat_type_num
 
     for patch in patch_list:
         for local_pop in patch.local_populations.values():
@@ -939,7 +938,7 @@ def plot_unrestricted_shortest_paths(patch_list, species_set, sim_path, step):
     # patch color is the degree of the patch
     habitat_matrix = np.zeros([len(patch_list), 1])
     for patch in patch_list:
-        habitat_matrix[patch.number, 0] = patch.degree
+        habitat_matrix[patch.number] = patch.degree
     for species in species_set["list"]:
         # generate list of [ (start, stop, annotation) ] tuples for paths between patches
         path_list = []

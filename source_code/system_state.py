@@ -1129,8 +1129,11 @@ class System_state:
         #           "raw_complexity" - the mean complexity at the greatest scale of at least one successful cluster.
         #           "raw_complexity_scale" - what was this scale?
         #
-        #           "complexity_range" - mean size-normalised complexity over [1, max{size of at least one cluster}].
+        #           "complexity_range" - mean (over all patch-generated clusters) size-normalised complexity.
+        #               Range is taken over [1, max{size of at least one cluster}].
         #               [This may be plotted as C(n) vs. n using function complexity_plotting.]
+        #               Thus, this value in [0,1] represents the typical normalised internal complexity when the
+        #               network is organised into (potentially overlapping) clusters of this size.
         #
         #           Multiple modified versions of the change in complexity over scale are considered, obtained from
         #           examining and rescaling differences in the complexity_range vector:
@@ -1140,8 +1143,8 @@ class System_state:
         #           "difference_high" - Increase in complexity from size n to n+1, relative to the greatest
         #                               theoretical increase by adding to a homogeneous cluster of size n.
         #                               Peak typically identifies the LARGEST embedded cluster pattern size.
-        #           "difference_best" - Further dividing difference_high by size n, so that a greater more clusters (of
-        #                               smaller size) have a proportionally greater weighting. Yields the most reliable
+        #           "difference_best" - Further dividing difference_high by size n, so that a greater num. clusters (of
+        #                               smaller size) exert a proportionally greater weighting. Yields the most reliable
         #                               identifier of what a human might consider to be the size of an embedded pattern.
         #
         #           For each of the _low, _high, and _best variants, we then determine:
@@ -1346,6 +1349,9 @@ class System_state:
 
                         if running_success > 0:
                             complexity_range[delta-1] = running_complexity / running_success
+                            # in doing this, we are simultaneously normalising complexity_range over BOTH the number
+                            # of clusters, AND the number of patches per cluster (for which times a given cluster may
+                            # have been multiply-counted).
                         else:
                             # if we could not find a cluster of size delta, exit the loop
                             max_delta = delta - 1
@@ -1377,13 +1383,21 @@ class System_state:
 
                             # difference_high (a.k.a. local difference) looks at the increase in complexity from size
                             # n to size n+1, relative to the greatest theoretical increase by adding to a homogeneous
-                            # cluster of size n. Peak typically identifies the LARGEST embedded cluster pattern size.
+                            # cluster of size n.
+                            # This is because disrupting a fully-homogeneous cluster would have a much greater impact
+                            # on a smaller cluster than on a larger cluster, so we need to account for that.
+                            # Peak typically identifies the LARGEST embedded cluster pattern size.
                             difference_high[j] = (complexity_range[j] - complexity_range[j - 1]) * (
                                     (j + 1) ** 2 - np.mod((j + 1), 2)) / (4.0 * j)
 
                             # further dividing this by size n, so that a greater number of clusters (of smaller size)
                             # have a proportionally greater weighting, gives difference_best, which we take as the most
                             # reliable identifier of what a human might consider to be the size of an embedded pattern.
+                            # [This division returns the ORDER of the difference_ to be based on the size-normalised
+                            # complexity_range in [0,1], rather than scaled by an order of size (j) as above.
+                            # Thus, together with the relative-to-greatest-increase, we essentially have a correction
+                            # that accounts for the bias toward relatively larger complexity increases at small scales,
+                            # while maintaining the correct order of magnitude as we survey across all scales.]
                             difference_best[j] = (complexity_range[j] - complexity_range[j - 1]) * (
                                     (j + 1) ** 2 - np.mod((j + 1), 2)) / (4.0 * j ** 2.0)
 
@@ -1396,7 +1410,7 @@ class System_state:
                             #   - Typically fails to embedded patterns of clusters within a larger structure, usually
                             #       seeing higher-level patterning that takes the highly-homogeneous wrapping around the
                             #       embedded clusters as one large cluster in the partition.
-                            #   - Not predictable as the signal may be very weak.
+                            #   - Not predictable as the signal may be very weak if the pattern is not totally regular.
                             #
                             # Looking at max(complexity_range) is unreliable where there are embedded clusters of
                             #   multiple sizes, as it will sometimes identify the larger (but not largest) embedded

@@ -31,7 +31,7 @@ def reset_dispersal_values(patch_list):
     for patch in patch_list:
         for local_pop in patch.local_populations.values():
             local_pop.population_leave = 0.0
-            local_pop.leaving_array = np.zeros([len(patch_list), 1])
+            local_pop.leaving_array = np.zeros([len(patch_list)])
             local_pop.population_enter = 0.0
 
 
