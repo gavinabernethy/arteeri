@@ -76,7 +76,7 @@ class Simulation_obj:
             patch_size_array = load_dataset(f'{dir_path}/patch_size.csv', force_dimension=1)
             patch_position_array = load_dataset(f'{dir_path}/patch_position.csv')
             patch_adjacency_array = load_dataset(f'{dir_path}/patch_adjacency.csv')
-            clique_membership = load_dataset(f'{dir_path}/clique_membership.csv')
+            clique_membership = load_dataset(f'{dir_path}/clique_membership.csv', force_dimension=1)
 
             # A test set has been successfully loaded - but we must check that it is suitable for this parameter setup.
             # Otherwise - halt. It will not work and the user probably forgot to check their spatial test setting.
@@ -98,6 +98,7 @@ class Simulation_obj:
             patch_quality_array = np.ndarray.flatten(patch_quality_array)
             patch_size_array = np.ndarray.flatten(patch_size_array)
             patch_habitat_type_array = np.ndarray.flatten(patch_habitat_type_array)
+            clique_membership = np.ndarray.flatten(clique_membership)
 
         # If there is only one patch and/or habitat, extend the arrays so they can be correctly sliced in the call
         if np.ndim(patch_position_array) == 1:
@@ -446,7 +447,8 @@ class Simulation_obj:
         # -----------------------------------------------------------------------------------------------------------#
 
         # Analyse the final and averaged population distributions:
-        self.system_state.update_distance_metrics(parameters=self.parameters)
+        if self.parameters["main_para"]["IS_NETWORK_DISTRIBUTION_ANALYSIS"]:
+            self.system_state.update_distance_metrics(parameters=self.parameters)
 
         # return the resulting spatial distribution of species and average population sizes
         results = []

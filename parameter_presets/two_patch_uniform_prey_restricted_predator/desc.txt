@@ -1,0 +1,13 @@
+Two patches with single habitat with feeding habitat scores is h_{0,k}^{r}=1, h_{1,k}^{r}=0.75.
+The prey is present in both patches and reproduces with identical behaviour in each.
+The predator is present in one patch only and may not disperse.
+
+In the current settings, the predator can conduct ranged foraging with:
+- kappa (free range) = 0.5
+- focus (rho) = 1.0
+- predation rate (c) = 10.0
+
+The prey's reproductive parameter is:
+- r = 4.0
+
+In this experiment, global prey reproduction is scaled by varying r in [1, 4]. However, as there is only one habitat type, you would get the same effect from varying h_{0,k}^{r} in [0.25, 1], as the effective r-value is the product of these species- and habitat-parameters.

@@ -40,11 +40,16 @@ def temporal_function(para_dict, para_name, previous_value, time):
     # This outer function first checks for non-trivial existence of the holding parameter
     # dictionary (e.g. predation_parameters)
     if para_dict is None:
+        # allows skipping defining entire dictionaries of parameters (e.g. predation) in para_species_repository.py
         return None
     else:
         try:
             parameter = para_dict[para_name]
         except KeyError:
+            # skip if the particular parameter is missing from para_species_repository.py
+            return None
+        if parameter is None:
+            # allows skipping parameters (e.g. COEFFICIENTS_LIST) by setting as None in para_species_repository.py
             return None
         value = temporal_sub_function(parameter, previous_value, time)
     return value

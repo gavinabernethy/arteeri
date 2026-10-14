@@ -2,6 +2,7 @@
 
 # ----------------------------------------- DEFAULT ----------------------------------------- #
 
+# See the default species for complete explanations of species attributes:
 default_species = {
     "CORE_PARA":  # can be None, and default values used (see Species.__init__()).
         {
@@ -69,6 +70,9 @@ default_species = {
                 "IS_GROWTH_OFFSET_LOCAL": False,  # is there an annual offset that varies by patch?
                 "GROWTH_OFFSET_LOCAL": [],  # list of lists - each entry is list of annual offsets per patch
             },
+            # CML_PARA is only used if, instead of population dynamics using e.g. logistic map, you simply want to
+            # conduct studies with coupled arbitrary maps that don't necessarily have ecological meaning, and you
+            # want to simply iterate the maps without the reproduction-predation-dispersal substeps.
             "CML_PARA": [
                     # Should be an ordered list of the 1 (shift), 3 (tent) or 4 (sine) parameters used in these maps:
                     {"type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
@@ -304,7 +308,7 @@ default_species = {
                 "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
             },
             "BINOMIAL_EXTRA_INDIVIDUAL": 0.5,
-            # these coefficients controls WHEN the population leaves, and by how much, but not WHERE they go (near/far)!
+            # these coefficients control WHEN the population leaves, and by how much, but not WHERE they go (near/far)!
             "COEFFICIENTS_LISTS": {
                 "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                 "constant_value": {
@@ -377,14 +381,19 @@ default_species = {
     #     }
 }
 
-# --------------------------- ARTEMIS SAMPLE (PREY AND PREDATOR) ---------------------------- #
+# --------------------------- ARTEERI SAMPLE for demonstration (PREY AND PREDATOR) ---------------------------- #
 
-ARTEMIS_SAMPLE_MASTER = {
+# These are the actual species-specific parameters for the selected Arteeri study:
+ARTEERI_SAMPLE_MASTER = {
+
+
+    #------------------------------------------ PREY ------------------------------------------#
+
     "prey": {
         "CORE_PARA":{
             "MINIMUM_POPULATION_SIZE": 0.000001,
             "LIFESPAN": 100,
-            "PREDATOR_LIST": [],
+            "PREDATOR_LIST": [],  # LEAVE BLANK - generated from predators' properties
             "SEASONAL_PERIOD": 0,
         },
         "INITIAL_POPULATION_PARA": {
@@ -404,15 +413,6 @@ ARTEMIS_SAMPLE_MASTER = {
                 "R": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 4.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "RESOURCE_USAGE_CONVERSION": 0.5,  # in [0, 1] - how much resource do you use relative to other species?
                 # Essentially this allows a conversion scale for different carrying capacities of species.
@@ -425,21 +425,7 @@ ARTEMIS_SAMPLE_MASTER = {
                     "IS_GROWTH_OFFSET_LOCAL": False,  # is there an annual offset that varies by patch?
                     "GROWTH_OFFSET_LOCAL": [],  # list of lists - each entry is list of annual offsets per patch
                 },
-                "CML_PARA": [
-                    # This should be an ordered list of the 1 (shift), 3 (tent) or 4 (sine) parameters used in these maps:
-                    {"type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
-                    "constant_value": 0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
-                    },
-                ],
+                "CML_PARA": None,
             },
         "PREDATION_PARA": None,
         "DISPERSAL_PARA":
@@ -448,9 +434,6 @@ ARTEMIS_SAMPLE_MASTER = {
                 "DISPERSAL_MECHANISM": {
                     "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                     "constant_value": "diffusion",
-                    "period": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
                 },
                 "ALWAYS_MOVE_WITH_MINIMUM": False,  # this should certainly be false if using stochastic_binomial
                 "SS_DISPERSAL_PENALTY": 0.0,  # this is a fraction of movement that dies/never arrives. It can
@@ -458,70 +441,32 @@ ARTEMIS_SAMPLE_MASTER = {
                 "MINIMUM_LINK_STRENGTH_DISPERSAL": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.01,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "DISPERSAL_MOBILITY": {
                     # THIS IS REDUNDANT FOR STEP_POLY DISPERSAL IF CF_LISTS SCALED
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.025,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 # Is there a preference for permitted movement direction? 1.0 = ONLY move up, -1.0 = ONLY move down.
                 "DISPERSAL_DIRECTION": {  # This should be a numerical value from [-1.0, 1.0]
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "IS_DISPERSAL_PATH_RESTRICTED": True,
                 "MAX_DISPERSAL_PATH_LENGTH": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 1,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "BINOMIAL_EXTRA_INDIVIDUAL": 0.0,
-                "COEFFICIENTS_LISTS": {
-                    "type": None,  # {'constant', 'vector_exp', 'vector_imp'}
-                    "period": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                },
+                "COEFFICIENTS_LISTS": None,
             },
         "PURE_DIRECT_IMPACT_PARA": None,
         "DIRECT_IMPACT_ON_ME": {},  # dictionary of species names (including self) and linear impact scores
         "PERTURBATION_PARA": None,
     },
+
+
+    #------------------------------------------ PREDATOR ------------------------------------------#
 
     "predator": {
         "CORE_PARA":{
@@ -547,15 +492,6 @@ ARTEMIS_SAMPLE_MASTER = {
                 "R": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.5,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "RESOURCE_USAGE_CONVERSION": 1.0,  # in [0, 1] - how much resource do you use relative to other species?
                 # Essentially this allows a conversion scale for different carrying capacities of species.
@@ -568,21 +504,7 @@ ARTEMIS_SAMPLE_MASTER = {
                     "IS_GROWTH_OFFSET_LOCAL": False,  # is there an annual offset that varies by patch?
                     "GROWTH_OFFSET_LOCAL": [],  # list of lists - each entry is list of annual offsets per patch
                 },
-                "CML_PARA": [
-                    # This should be an ordered list of the 1 (shift), 3 (tent) or 4 (sine) parameters used in these maps:
-                    {"type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
-                    "constant_value": 0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
-                    },
-                ],
+                "CML_PARA": None,
             },
         "PREDATION_PARA":
             {
@@ -590,89 +512,32 @@ ARTEMIS_SAMPLE_MASTER = {
                 "PREY_DICT": {
                     "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                     "constant_value": {'prey': [1.0, 0.0]},  # dictionary with name: [z-score, preference boost]
-                    "period": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": {},  # { 0 : value_0, ... , lower_time_limit_N : value_N }
                 },
                 "IS_NONLOCAL_FORAGING": True,
                 "MINIMUM_LINK_STRENGTH_FORAGING": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.0001,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "IS_NONLOCAL_FORAGING_PATH_RESTRICTED": True,
                 "MAX_FORAGING_PATH_LENGTH": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 2,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "FORAGING_MOBILITY": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 1.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "FORAGING_KAPPA": {  # should typically be zero, unless you want to EFFORTLESSLY forage over a range
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
-                    "constant_value": 1.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
+                    "constant_value": 0.5,
                 },
                 "PREDATION_RATE": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 10.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "PREDATION_PRAGMATISM": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 1.0,  # in the range [0,+INF). Determines when preferences considered.
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "PREDATION_FOCUS_TYPE": "best_score",  # must be either "best_score" or "best_yield" - determines the
                   # precise form of the effort function, so that rho -> +infty leads to either local (if non-zero prey)
@@ -680,15 +545,6 @@ ARTEMIS_SAMPLE_MASTER = {
                 "PREDATION_FOCUS": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 1.0,  # should be non-negative
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "ECOLOGICAL_EFFICIENCY": 0.3,
                 "IS_PREDATION_ONLY_PREVENTS_DEATH": False,  # cant gain new members due to pred. (only to r)
@@ -699,9 +555,6 @@ ARTEMIS_SAMPLE_MASTER = {
                 "DISPERSAL_MECHANISM": {
                     "type": 'constant',  # {'constant', 'vector_exp', 'vector_imp'}
                     "constant_value": "diffusion",
-                    "period": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
                 },
                 "ALWAYS_MOVE_WITH_MINIMUM": False,  # this should certainly be false if using stochastic_binomial
                 "SS_DISPERSAL_PENALTY": 0.0,  # this is a fraction of movement that dies/never arrives.
@@ -709,103 +562,29 @@ ARTEMIS_SAMPLE_MASTER = {
                 "MINIMUM_LINK_STRENGTH_DISPERSAL": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.01,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "DISPERSAL_MOBILITY": {
                     # THIS IS REDUNDANT FOR STEP_POLY DISPERSAL IF CF_LISTS SCALED
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.025,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 # Is there a preference for permitted movement direction? 1.0 = ONLY move up, -1.0 = ONLY move down.
                 "DISPERSAL_DIRECTION": {  # This should be a numerical value from [-1.0, 1.0]
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 0.0,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "IS_DISPERSAL_PATH_RESTRICTED": True,
                 "MAX_DISPERSAL_PATH_LENGTH": {
                     "type": 'constant',  # {'constant', 'sine', 'vector_exp', 'vector_imp', 'logistic_map'}
                     "constant_value": 1,
-                    "period": None,
-                    "amplitude": None,
-                    "phase_shift": None,
-                    "vertical_shift": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                    "logistic_initial": None,  # initial value of this parameter (WILL BE RE-SCALED BY THE MAXIMUM)
-                    "logistic_r": None,  # r-value of the logistic map to generate the time-series
-                    "logistic_max": None,  # theoretical maximum value of this parameter, to re-scale all to [0, 1]
                 },
                 "BINOMIAL_EXTRA_INDIVIDUAL": 0.0,
-                "COEFFICIENTS_LISTS": {
-                    "type": None,  # {'constant', 'vector_exp', 'vector_imp'}
-                    "constant_value": None,
-                    "period": None,
-                    "vector_exp": None,  # [value_0, value_1, ..., value_period]
-                    "vector_imp": None,  # { 0 : value_0, ... , lower_time_limit_N : value_N }
-                },
+                "COEFFICIENTS_LISTS": None,
             },
         "IS_PURE_DIRECT_IMPACT": False,  # direct impact but not from any species
-        "PURE_DIRECT_IMPACT_PARA":
-            {
-                "TYPE": None,
-                "IMPACT": None,
-                "PROBABILITY": None,
-                "DIRECT_VECTOR": [],
-                "ANNUAL_OFFSET": {
-                    "IS_DIRECT_OFFSET": False,  # is there an annual offset to early/late seasonal
-                    # behaviour, for example to delay mating season or late spring etc.
-                    "ANNUAL_DURATION": None,  # This is how long each year is
-                    "DIRECT_OFFSET_SPECIES": [],  # list - each entry is the annual offset. Can be stochastic!
-                    "IS_DIRECT_OFFSET_LOCAL": False,  # is there an annual offset that varies by patch?
-                    "DIRECT_OFFSET_LOCAL": [],  # list of lists - each entry is list of annual offsets per patch
-                },
-            },
+        "PURE_DIRECT_IMPACT_PARA": None,
         "DIRECT_IMPACT_ON_ME": {},  # dictionary of species names (including self) and linear impact scores
         "IS_PERTURBS_ENVIRONMENT": False,  # does this species induce perturbations in the physical environment?
-        "PERTURBATION_PARA": {
-            "TO_IMPACT": [],  # list containing some of 'same', 'adjacent', 'xy-adjacent'
-            "IMPLEMENTATION_PROBABILITY_COEFFICIENTS": {
-                # for each potentially-impacted patch, occurs with probability = X_0*chi(x) + X_1*x + X_2*x^2 + X_3*x^3
-                # dependent upon the density, that is x = local population / carrying_capacity
-                "SAME": [0, 0, 0, 0],
-                "ADJACENT": [0, 0, 0, 0],
-                "XY_ADJACENT": [0, 0, 0, 0],
-            },
-            "PERTURBATION": {
-                "IS_REMOVAL": False,
-                "IS_HABITAT_TYPE_CHANGE": False,
-                "HABITAT_TYPE_NUM_TO_CHANGE_TO": None,  # integer habitat type number
-                "IS_QUALITY_CHANGE": False,
-                "RELATIVE_QUALITY_CHANGE": None,  # ± float amount?
-                "IS_ADJACENCY_CHANGE": False,
-                "ABSOLUTE_ADJACENCY_CHANGE": None,  # 1 or 0
-            },
-        },
+        "PERTURBATION_PARA": None,
     },
 }

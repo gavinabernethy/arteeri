@@ -1,0 +1,8 @@
+Two identical patches with one habitat. Both predator and prey are present in both patches and can reproduce identically in each (with h_{i,k}^{r}=0.75 for both i and k = 0,1). However neither may disperse.
+
+In the current settings, the predator can conduct ranged foraging with:
+- kappa (free range) = 0.5
+- focus (rho) = 1.0
+- predation rate (c) = 10.0
+
+And the prey reproduces with r=4. In this experiment, global prey reproduction is scaled by varying r in [1, 4].

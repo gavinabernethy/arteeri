@@ -692,7 +692,7 @@ class System_state:
 
         # Now use both the final and time-averaged community populations to determine SAR and complexity at scale
         print(f"Begin complexity-average analysis.")
-        sar_average, complexity_average = self.complexity_analysis(
+        sar_average, complexity_average = self.distribution_analysis(
             sub_networks=time_averaged_sub_networks,
             corresponding_binary=None,
             is_record_lm_vectors=is_record_lm_vectors,
@@ -703,7 +703,7 @@ class System_state:
 
         # final analysis includes a best-partition of the binary network
         print(f"Begin complexity-final analysis.")
-        sar_final, complexity_final, partition_final = self.complexity_analysis(
+        sar_final, complexity_final, partition_final = self.distribution_analysis(
             sub_networks=community_state_sub_networks,
             corresponding_binary=community_presence_sub_networks,
             is_record_lm_vectors=is_record_lm_vectors,
@@ -1112,8 +1112,8 @@ class System_state:
 
 
 ################
-    def complexity_analysis(self, sub_networks, corresponding_binary, is_record_lm_vectors,
-                            num_species, is_record_partition):
+    def distribution_analysis(self, sub_networks, corresponding_binary, is_record_lm_vectors,
+                              num_species, is_record_partition):
         # This function takes a set of sub_networks and analyses:
         #
         # - SAR (species abundance relation, i.e. how does species diversity increase with patch size)

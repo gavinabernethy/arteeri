@@ -9,8 +9,7 @@ DOI: 10.5281/zenodo.16794869
 ## What is this software for?
 
 A.R.T.E.E.R.I. (A Ranged Terrestrial, Ecological and Evolutionary model with Reserves Iterator) is designed to be a
-general-purpose Python tool enabling the simulation and analysis of highly-generalised 
-mathematical ecological models.
+general-purpose Python tool enabling the simulation and analysis of highly-generalised  mathematical ecological models.
 
 ### The models may potentially involve:
 - Multiple species (community modelling).
@@ -22,6 +21,8 @@ mathematical ecological models.
   - The distribution of habitat types on the spatial network.
   - The ability of each species to traverse and reside in the different habitat types.
   - Perturbations induced upon the space or upon particular species.
+  - Perturbations induced probabilistically by the presence of particular species.
+  - Tendency for the spatial network to recover post-perturbation.
   - Numerical simulation of either continuous or discrete methods.
   - Ordering of the ecological sub-steps (predation, reproduction, dispersal) with an iteration.
 - Future releases will incorporate eco-evolutionary capabilities.
@@ -30,7 +31,7 @@ The tools are sufficiently general that non-ecological dynamical systems, such a
 specified and analysed.
 
 ## Getting started:
-To use Artemis, only the files parameters.py and parameters_species_repository.py should be edited.
+To use Arteeri, only the files parameters.py and parameters_species_repository.py should be edited.
 
 1) Within parameters_species_repository.py create a named dictionary corresponding to your experiment.
    - In this dictionary, each key should be the name of a species.
@@ -49,12 +50,20 @@ To use Artemis, only the files parameters.py and parameters_species_repository.p
         presence of particular other species not modelling by predation or competition.
      - PERTURBATION_PARA - Enables specifying whether the species' presence induces change to the habitat of the same
         or proximate patches, such as reducing the quality or changing the type of habitat with a given probability.
+     
 2) Within parameters.py we set all the options for the spatial network, the simulation, and import the species:
    - meta_para - Whether a new simulation should be instigated, and how many repeated simulation to execute.
    - master_para - Holds the parameters governing a single simulation.
      - main_para - Properties including the number of patches, number of time-steps, number of habitat types and their 
         frequencies and associated reproduction and traversal scores for each species, which species and habitat types
         should be present at habitat generation (rather than being introduced subsequently via a perturbation).
+        This dictionary also holds options for a suite of complex network-type analytics, including:
+            - species-area relationships
+            - species rank-abundance
+            - correlation between species local populations
+            - Shannon entropy of the biodiversity across the network, and of the unique compositions of species
+            - bespoke complexity and partition analysis features, designed to quantify the patterns in the network and
+                the spatial scales at which they occur (i.e. is greater complexity/heterogeneity at high/low scales?)
      - graph_para - Further specifying the spatial network (which may have already been generated separately),
        including the graph type and associated connectivity parameters, the size and quality of patches, the habitat 
         distribution (manual, clusters, auto-correlation), and restoration characteristics against perturbations.
@@ -77,6 +86,7 @@ To use Artemis, only the files parameters.py and parameters_species_repository.p
 - sample_spatial_data.py - execute this before the main program if we need to generate a spatial network that the 
    simulation will then take place on. By default, the main program will call this to generate a new network.
 - re_analysis.py - used to reload a previously-completed simulation (without re-running it) for examination.
+- parameter_generator.py is being developed as a GUI to generate the parameter files, but it is not ready yet.
 
 ### Advanced use only:
 #### Core:
@@ -120,4 +130,19 @@ To use Artemis, only the files parameters.py and parameters_species_repository.p
      with name given by the current step. 
       - It contains further copies of the metadata and parameters, as they were at the time of the output step.
       - Subfolder [data] - contains any output .txt or .JSON files.
-      - Subfolder [figures] - contains any output .PNG figures.
+      - Subfolder [figures] - contains any output .PNG figures, including:
+        - Subfolder [network_properties] - patch-plot figures of the spatial network, coloured by properties such as
+            biodiversity (number of species present), habitat type, patch quality and adjacency, local clustering
+            coefficient (note that this will always be zero in a non-diagonal lattice, and is also shown separately for
+            LCC only with other patches of the same habitat, or only with patches of habitat different from this patch).
+        - Subfolder [network_time_series] - time-series of network-level properties during the simulation.
+        - Subfolder [species_attributes] - patch-plot figures of the spatial network per species, showing local 
+            properties such as population, occupancy (present or not), period of time-series, dispersal, source and sink
+            indices, prey-weighted foraging distance, occupancy_change_frequency (i.e. extinction and recolonisation),
+            and averages of these properties over the final ("num_record_steps") steps of the simulation.
+        - Subfolder [species_global_time_series] - time-series of species-specific global properties, such as the 
+             global population, number of patches occupied, total dispersal in and out.
+        - Subfolder [local_time_series] - folder of patch-plot figures of the spatial network, with each patch
+            superimposed with a time-series of the local property, scaled to be relative to the maximum across patches.
+            These files lack axes or labels, but they are useful to visualise the relative time-series behaviours 
+            across the spatial network.

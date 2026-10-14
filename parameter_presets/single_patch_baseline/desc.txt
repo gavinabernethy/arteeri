@@ -1,0 +1,1 @@
+Single patch containing both a prey and predator species.

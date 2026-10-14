@@ -1,0 +1,14 @@
+25 patches arranged in a 5x5 wrapped toroidal lattice.
+Single habitat type with h_{i,k}^{r} = 0.75, and h_{i,k}^{t} = 1.0.
+The prey are seeded in all patches
+The predator is in the central patch (12) only and may not disperse.
+
+In the current settings, the predator can conduct ranged foraging with:
+- max foraging path length (aleph) = 2 (steps)
+- kappa (free range) = 0.5
+- focus (rho) = 1.0
+- predation rate (c) = 10.0
+
+And the prey reproduce throughout with r=4.
+
+In this experiment, we vary r, rho, kappa and aleph.

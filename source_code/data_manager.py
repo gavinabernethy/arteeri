@@ -280,9 +280,11 @@ def all_plots(simulation_obj):
     adjacency_path_list = create_adjacency_path_list(
         patch_list=patch_list,
         patch_adjacency_matrix=simulation_obj.system_state.patch_adjacency_matrix)
+    is_partition = simulation_obj.parameters["main_para"]["IS_NETWORK_DISTRIBUTION_ANALYSIS"
+                   ] and simulation_obj.parameters["main_para"]["COMPLEXITY_ANALYSIS"]["IS_COMPLEXITY_ANALYSIS"]
     plot_network_properties(patch_list=patch_list, sim_path=sim_path, step=step,
-                            adjacency_path_list=adjacency_path_list, is_biodiversity=True,
-                            is_reserves=True, is_partition=True, is_label_habitat_patches=True, is_retro=False)
+                            adjacency_path_list=adjacency_path_list, is_biodiversity=True, is_reserves=True,
+                            is_partition=is_partition, is_label_habitat_patches=True, is_retro=False)
 
     # ---- TYPE II: Time-series of non-species-specific properties of the spatial network ---- #
     #

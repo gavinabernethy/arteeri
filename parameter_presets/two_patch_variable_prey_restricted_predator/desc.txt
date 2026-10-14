@@ -1,0 +1,11 @@
+Two patches with different habitats.
+The prey is present in both patches and reproduces with different reproduction in each:
+	h_{0,0}^{r} = 0.75 and r=4.
+The predator is present in one patch only and may not disperse.
+
+
+In the current settings, the predator can conduct ranged foraging with:
+- kappa (free range) = 0.5
+- focus (rho) = 1.0
+- predation rate (c) = 10.0
+And the prey reproduces more in the non-predator patch with h_{0,1}^{r}=1.0. In this experiment, we keep r=4 and scale prey reproduction in patch 2 only by varying h_{0,1}^{r} in [0.25, 1].

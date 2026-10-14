@@ -1,0 +1,21 @@
+400 patches arranged in a 20x20 wrapped toroidal lattice.
+Single habitat type with h_{i,k}^{r} = 0.75, and h_{i,k}^{t} = 1.0 for all species.
+The prey reproduce throughout with r=4.
+All species are seeded (Gaussian distribution) in all patches and may disperse.
+
+In the current settings, the spatial network is generated with:
+- lattice graph connectivity = 0.75
+
+And predator_1 can conduct ranged foraging with:
+- max foraging path length (aleph) = 2 (steps)
+- kappa_1 (free range) = 0.0
+- focus_1 (rho) = 1.0
+- predation rate (c) = 10.0
+
+While predator_2 can conduct ranged foraging with:
+- max foraging path length (aleph) = 2 (steps)
+- kappa_2 (free range) = 0.0
+- focus_2 (rho) = 1.0
+- predation rate (c) = 10.0
+
+In this experiment, we vary rho_1, rho_2, kappa_1, kappa_2 (the ranged predation behaviour of each competing predator species).
