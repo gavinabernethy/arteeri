@@ -1450,14 +1450,12 @@ class System_state:
 
                         # centre of complexity (analogous to centre of mass, for complexity over scales)
                         sigma = 0.0
-                        norm_sigma_weighted = 0.0
                         un_norm_sigma_weighted = 0.0
-                        for k in range(2, max_delta):
+                        for k in range(2, max_delta):  # so k=2, ..., N-1
                             if difference_raw[k] > 0.0:
                                 # only increase
                                 sigma += difference_raw[k]
                                 un_norm_sigma_weighted += k * difference_raw[k]
-                                norm_sigma_weighted += (k-2) * difference_raw[k]
 
                         complexity_output["is_complexity_graphical"] = True  # identifier flag for plotting function
                         if sigma > 0.0:
@@ -1476,7 +1474,9 @@ class System_state:
                             # each other to some extent.
                             #
                             homogeneity_centre = un_norm_sigma_weighted / sigma
-                            homogeneity_centre_normalised = norm_sigma_weighted / ( (max_delta-2) * sigma)
+                            homogeneity_centre_normalised = (homogeneity_centre-2) / (max_delta-3)
+                                # note that the denominator is ((N-1)-2) = (N-3) because we can only detect up to
+                                # maximum complexity centre at k=N-1 if there is non-zero difference.
                             complexity_output["homogeneity_centre"] = homogeneity_centre
                             complexity_output["homogeneity_centre_normalised"] = homogeneity_centre_normalised
                         else:
