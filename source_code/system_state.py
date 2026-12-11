@@ -1474,15 +1474,15 @@ class System_state:
                             # each other to some extent.
                             #
                             homogeneity_centre = un_norm_sigma_weighted / sigma
-                            homogeneity_centre_normalised = (homogeneity_centre-2) / (max_delta-3)
-                                # note that the denominator is ((N-1)-2) = (N-3) because we can only detect up to
-                                # maximum complexity centre at k=N-1 if there is non-zero difference.
-                            complexity_output["homogeneity_centre"] = homogeneity_centre
-                            complexity_output["homogeneity_centre_normalised"] = homogeneity_centre_normalised
                         else:
                             # If zero complexity, default to full system size
-                            complexity_output["homogeneity_centre"] = max_delta
-                            complexity_output["homogeneity_centre_normalised"] = 1.0
+                            homogeneity_centre = max_delta
+
+                        complexity_output["homogeneity_centre"] = homogeneity_centre
+                        homogeneity_centre_normalised = (homogeneity_centre - 2) / (max_delta - 2)
+                        # note that denominator is N-2 (not N-3) as although sigma only counts up to k=N-1, the zero
+                        # complexity difference case allows the non-normalised centre to be between 2 and N overall.
+                        complexity_output["homogeneity_centre_normalised"] = homogeneity_centre_normalised
 
                     base_values[f"complexity_{network_key}_{base_type}"] = complexity_output
                 complexity_report[network_key] = complexity_dict  # save  results, identified by network key (0, 1, all)
