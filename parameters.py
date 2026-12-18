@@ -17,10 +17,11 @@ master_para = {
 "main_para":
         {
             # ---------- CONTROL PARAMETERS: ---------- #
-            "IS_SIMULATION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
-            "NUM_TRANSIENT_STEPS": 10000,
-            "NUM_RECORD_STEPS": 1000,
-            "NUM_PATCHES": 400,
+            "IS_EXECUTION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
+            "IS_SIMULATION": False,  # if False we skip .species_pathing() and .simulation() with the time loop.
+            "NUM_TRANSIENT_STEPS": 100,
+            "NUM_RECORD_STEPS": 100,
+            "NUM_PATCHES": 100,
             # ----------------------------------------- #
 
             "MODEL_TIME_TYPE": "discrete",  # continuous ODEs ('continuous') or discrete maps ('discrete')?
@@ -46,8 +47,7 @@ master_para = {
                 # not actually feature in the simulation at the beginning (or at all!).
                 # Key (index) must be non-negative integers without gaps, and the value must be a recognised species
                 # name loaded (below) from the parameters_species_repository.py:
-                0: "prey",
-                1: "predator",
+                0: "test",
             },  # key numbering must remain consistent with column ordering of the loaded arrays
 
             "HABITAT_TYPES": {
@@ -67,23 +67,23 @@ master_para = {
                     # specify habitat scores for generation
                     # If used, this needs to have keys from 0, ...,  total_possible_habitats, indexing lists with
                     # length equal to the total possible number of scores (i.e. the number of species)
-                    "HABITAT_SCORES": {0: [0.8, 0.4],
-                                       1: [0.4, 0.8]},
+                    "HABITAT_SCORES": {0: [1.0],
+                                       1: [1.0]},
                 },
                 "TRAVERSAL": {
                     "IS_SPECIES_SCORES_SPECIFIED": True,  # if false, then randomly generated from the uniform
                     # distribution over [MIN_SCORE, MAX_SCORE]
                     "MIN_SCORE": None,
                     "MAX_SCORE": None,
-                    "HABITAT_SCORES": {0: [1.0, 1.0],
-                                       1: [1.0, 1.0],},
+                    "HABITAT_SCORES": {0: [1.0],
+                                       1: [1.0],},
                 },
             },
 
             # --- Initial choice of the above species and habitats that should actually be present at the start --- #
 
             # Now indicate which species from the "SPECIES_TYPES" keys that you want to be present at the beginning.
-            "INITIAL_SPECIES_SET": {0, 1},  # each must exist as a key in the types dictionary, ordering not needed
+            "INITIAL_SPECIES_SET": {0},  # each must exist as a key in the types dictionary, ordering not needed
 
             # Similarly, indicate which habitats from the HABITAT_TYPES dictionary you want to actually be used in the
             # initial generation process. (For example, you might exclude a habitat type here if it is intended to be
@@ -98,15 +98,15 @@ master_para = {
             # do we load the hurst module and attempt to calculate Hurst exponents?
             "IS_CALCULATE_HURST": False,
 
-            "IS_NETWORK_DISTRIBUTION_ANALYSIS": False,
+            "IS_NETWORK_DISTRIBUTION_ANALYSIS": True,
             # If true, conduct a suite of population distribution and community state spatial distribution analyses.
             # Including:
             # - inter-species relationships (presence, similarity, prediction, correlation, linear model)
             # - shannon entropy of the biodiversity distribution and of the community state distribution
             # - network analysis: state probability, community distance, species presence / AC / population analytics
-            # - complexity analysis [toggle below]
+            # - complexity analysis
             # - SAR (species-area relationship)
-            # - partition analysis [toggle below]
+            # - partition analysis
             # - species rank-abundance
 
             # When conducting distance metric, network and complexity analyses that include linear regressions, do we
@@ -119,12 +119,18 @@ master_para = {
             # networks and fundamental mathematical perspective.
             # (Increasing the parameters can rapidly become computationally-expensive).
             "COMPLEXITY_ANALYSIS": {
+                # analysis toggles:
+                "IS_INTER_SPECIES_PREDICTIONS": False,
+                "IS_NETWORK_ANALYSIS": False,  # includes Shannon entropy
+                "IS_SRA": False,
+
                 # for SAR:
+                "IS_SAR": False,
                 "NUM_CLUSTER_DRAWS": 100,  # how many samples do we try to draw for each delta?
                 "NUM_CLUSTER_DRAW_ATTEMPTS": 20,  # how many attempts to draw each sample (may fail if disconnected)?
                 #
                 # for complexity:
-                "IS_COMPLEXITY_ANALYSIS": False,  # toggle complexity analysis (determine resolution for max complexity)
+                "IS_COMPLEXITY_ANALYSIS": True,  # toggle complexity analysis (determine resolution for max complexity)
                 #
                 # for partition:
                 "IS_PARTITION_ANALYSIS": False,  # toggle partition analysis (draw best partition)
@@ -262,10 +268,10 @@ master_para = {
             "IS_ALLOW_FILE_CREATION": True,  # prevents creation of any files for running on remote clusters
             "IS_SUB_FOLDERS": False,  # do we nest the results folders in sub-folders?
             "SUB_FOLDER_CAPACITY": 3,  # if so, what should the maximum capacity of these be?
-            "IS_PRINT_KEY_OUTPUTS_TO_CONSOLE": False,  # prints final and average local populations to console
-            "IS_PRINT_DISTANCE_METRICS_TO_CONSOLE": True,  # JSON.dumps() of species and community distribution analysis
+            "IS_PRINT_KEY_OUTPUTS_TO_CONSOLE": True,  # prints final and average local populations to console
+            "IS_PRINT_DISTANCE_METRICS_TO_CONSOLE": True,  # inc. JSON.dumps() of species and community dist. analysis
             "IS_SAVE": True,  # do you allow saving ANY data files?
-            "IS_PLOT": True,  # do you allow plotting ANY final graphs? Must be enabled to save any specified below:
+            "IS_PLOT": False,  # do you allow plotting ANY final graphs? Must be enabled to save any specified below:
             "IS_PLOT_DISTANCE_METRICS_LM": False,  # Do you plot the distance-metric linear models (with
             # scatter plots of the base data, IF COLLECTED - see option in main_para)?
             "IS_PLOT_COMPLEXITY": False,  # Do you plot the complexity power laws?
@@ -290,7 +296,7 @@ master_para = {
             "IS_ODE_RECORDINGS": False,  # do we save the history of each iteration of the ODE details as an attribute
             # of each local population object (it would then be printed as part of IS_SAVE_PATCH_LOCAL_POP_DATA)?
             # This is memory-intensive and mainly intended for debugging.
-            "IS_SAVE_DISTANCE_METRICS": False,  # produce JSON of species and community distribution analysis.
+            "IS_SAVE_DISTANCE_METRICS": True,  # produce JSON of species and community distribution analysis.
             "IS_PICKLE_SAVE": False,  # save the Python objects.
             "IS_SAVE_CURRENT_MOVE_SCORES": False,  # writes the final movement scores to the simulation-specific folder.
             #
@@ -353,9 +359,10 @@ master_para = {
     # editing should be done in the repository - create new copies there if needed with unique names for an experiment,
     # so that everything is saved and not overwritten
     "species_para":
-        {
-            x: ARTEERI_SAMPLE_MASTER[x] for x in ARTEERI_SAMPLE_MASTER
-        },
+        # {
+        #     x: ARTEERI_SAMPLE_MASTER[x] for x in ARTEERI_SAMPLE_MASTER
+        # },
+        {"test" : ARTEERI_SAMPLE_MASTER["prey"]},
 }
 
 # The following are example templates for perturbation parameter sets to replace the PERT_ARCHETYPE_DICTIONARY.

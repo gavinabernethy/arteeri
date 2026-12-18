@@ -67,7 +67,7 @@ def call_program(parameters, metadata, parameters_basename):
                                     sim_path=simulation_obj.sim_path,
                                     step="initial_network",  # name of sub-folder
                                     )
-    if parameters["main_para"]["IS_SIMULATION"]:
+    if parameters["main_para"]["IS_EXECUTION"]:
         simulation_obj.full_simulation()
 
 

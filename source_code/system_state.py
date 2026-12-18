@@ -584,66 +584,73 @@ class System_state:
                 time_averaged_population_array[patch_num, species_index] = self.patch_list[
                     patch_num].local_populations[species_name].average_population
 
-        # per species distance metrics - and species presence probabilities (overall and per habitat type)
-        network_analysis_species = {}
-        for species_index, species_name in enumerate(species_list):
+        if self.complexity_parameters["IS_NETWORK_ANALYSIS"]:
+            # per species distance metrics - and species presence probabilities (overall and per habitat type)
+            network_analysis_species = {}
+            for species_index, species_name in enumerate(species_list):
 
-            max_population = max(community_state_population_array[:, species_index])
-            if max_population > 0.0:
-                norm_species_pop_vector = community_state_population_array[:, species_index] / max_population
+                max_population = max(community_state_population_array[:, species_index])
+                if max_population > 0.0:
+                    norm_species_pop_vector = community_state_population_array[:, species_index] / max_population
 
-                network_analysis_species[species_name] = {
-                    "species_presence": self.network_analysis(
-                        patch_value_array=community_state_presence_array[:, species_index],
-                        patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
-                        is_presence=True, is_distribution=False),
+                    network_analysis_species[species_name] = {
+                        "species_presence": self.network_analysis(
+                            patch_value_array=community_state_presence_array[:, species_index],
+                            patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
+                            is_presence=True, is_distribution=False),
 
-                    "species_population": self.network_analysis(
-                        patch_value_array=norm_species_pop_vector,
-                        patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
-                        is_presence=True, is_distribution=False),
-                }
+                        "species_population": self.network_analysis(
+                            patch_value_array=norm_species_pop_vector,
+                            patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
+                            is_presence=True, is_distribution=False),
+                    }
 
-        # community distance metrics
-        network_analysis_community_distance = self.network_analysis(
-            patch_value_array=community_state_presence_array,
-            patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
-            is_presence=False, is_distribution=True)
+            # community distance metrics
+            network_analysis_community_distance = self.network_analysis(
+                patch_value_array=community_state_presence_array,
+                patch_habitat=patch_habitat, patch_neighbours=patch_neighbours,
+                is_presence=False, is_distribution=True)
 
-        # each community state probabilities (overall and per habitat type)
-        #
-        # for each state determine a unique binary identifier
-        community_state_binary = np.zeros(num_patches)
-        for row_index, row in enumerate(community_state_presence_array):
-            binary_identifier = 0
-            for column_index, column_value in enumerate(row):
-                binary_identifier += column_value * 2.0 ** column_index
-            community_state_binary[row_index] = binary_identifier
-        # how many UNIQUE states were identified?
-        extant_state_set = set({})
-        for state in community_state_binary:
-            extant_state_set.add(state)
-        # then set the patch-vector by presence-absence just based on presence of each state and analyse
-        ordered_state_list = list(extant_state_set)
-        ordered_state_list.sort()
-        network_analysis_state_probability = {}
-        for state in ordered_state_list:
-            state_array = np.zeros(num_patches)
-            for patch_index, patch_state in enumerate(community_state_binary):
-                if patch_state == state:
-                    state_array[patch_index] = 1.0
-            network_analysis_state_probability[state] = self.network_analysis(
-                patch_value_array=state_array, patch_habitat=patch_habitat,
-                patch_neighbours=patch_neighbours, is_presence=True, is_distribution=False)
-            state_species_list = []
-            for species_index in range(len(species_list)):
-                if np.mod(state, int(2.0 ** (species_index + 1))) >= int(2.0 ** species_index):
-                    state_species_list.append(species_list[species_index])
-            network_analysis_state_probability[state]["state_species_list"] = state_species_list
+            # each community state probabilities (overall and per habitat type)
+            #
+            # for each state determine a unique binary identifier
+            community_state_binary = np.zeros(num_patches)
+            for row_index, row in enumerate(community_state_presence_array):
+                binary_identifier = 0
+                for column_index, column_value in enumerate(row):
+                    binary_identifier += column_value * 2.0 ** column_index
+                community_state_binary[row_index] = binary_identifier
+            # how many UNIQUE states were identified?
+            extant_state_set = set({})
+            for state in community_state_binary:
+                extant_state_set.add(state)
+            # then set the patch-vector by presence-absence just based on presence of each state and analyse
+            ordered_state_list = list(extant_state_set)
+            ordered_state_list.sort()
+            network_analysis_state_probability = {}
+            for state in ordered_state_list:
+                state_array = np.zeros(num_patches)
+                for patch_index, patch_state in enumerate(community_state_binary):
+                    if patch_state == state:
+                        state_array[patch_index] = 1.0
+                network_analysis_state_probability[state] = self.network_analysis(
+                    patch_value_array=state_array, patch_habitat=patch_habitat,
+                    patch_neighbours=patch_neighbours, is_presence=True, is_distribution=False)
+                state_species_list = []
+                for species_index in range(len(species_list)):
+                    if np.mod(state, int(2.0 ** (species_index + 1))) >= int(2.0 ** species_index):
+                        state_species_list.append(species_list[species_index])
+                network_analysis_state_probability[state]["state_species_list"] = state_species_list
 
-        # Shannon entropy
-        shannon_entropy = self.shannon_entropy(patch_state_array=community_state_presence_array,
-                                               patch_habitat=patch_habitat, patch_binary_vector=community_state_binary)
+            # Shannon entropy
+            shannon_entropy = self.shannon_entropy(patch_state_array=community_state_presence_array,
+                                                   patch_habitat=patch_habitat,
+                                                   patch_binary_vector=community_state_binary)
+        else:
+            network_analysis_state_probability = {}
+            network_analysis_community_distance = {}
+            network_analysis_species = {}
+            shannon_entropy = {}
 
         # species-species predictions and information scaling dimensions
         #
@@ -665,30 +672,34 @@ class System_state:
                                                                 patch_habitat=patch_habitat,
                                                                 habitat_type_nums=habitat_type_nums)
 
-        # use the non-normalised final population (returns five dictionaries)
-        presence_store, similarity_store, prediction_store, correlation_store, linear_model_store = \
-            self.inter_species_predictions(sub_networks=community_state_sub_networks,
-                                           habitat_type_nums=habitat_type_nums,
-                                           is_record_lm_vectors=is_record_lm_vectors)
-        inter_species_predictions_final = {
-            "presence": presence_store,
-            "similarity": similarity_store,
-            "prediction": prediction_store,
-            "correlation": correlation_store,
-            "linear_model": linear_model_store,
-        }
-        # and the time-averaged populations
-        presence_store, similarity_store, prediction_store, correlation_store, linear_model_store = \
-            self.inter_species_predictions(sub_networks=time_averaged_sub_networks,
-                                           habitat_type_nums=habitat_type_nums,
-                                           is_record_lm_vectors=is_record_lm_vectors)
-        inter_species_predictions_average = {
-            "presence": presence_store,
-            "similarity": similarity_store,
-            "prediction": prediction_store,
-            "correlation": correlation_store,
-            "linear_model": linear_model_store,
-        }
+        if self.complexity_parameters["IS_INTER_SPECIES_PREDICTIONS"]:
+            # use the non-normalised final population (returns five dictionaries)
+            presence_store, similarity_store, prediction_store, correlation_store, linear_model_store = \
+                self.inter_species_predictions(sub_networks=community_state_sub_networks,
+                                               habitat_type_nums=habitat_type_nums,
+                                               is_record_lm_vectors=is_record_lm_vectors)
+            inter_species_predictions_final = {
+                "presence": presence_store,
+                "similarity": similarity_store,
+                "prediction": prediction_store,
+                "correlation": correlation_store,
+                "linear_model": linear_model_store,
+            }
+            # and the time-averaged populations
+            presence_store, similarity_store, prediction_store, correlation_store, linear_model_store = \
+                self.inter_species_predictions(sub_networks=time_averaged_sub_networks,
+                                               habitat_type_nums=habitat_type_nums,
+                                               is_record_lm_vectors=is_record_lm_vectors)
+            inter_species_predictions_average = {
+                "presence": presence_store,
+                "similarity": similarity_store,
+                "prediction": prediction_store,
+                "correlation": correlation_store,
+                "linear_model": linear_model_store,
+            }
+        else:
+            inter_species_predictions_final = {}
+            inter_species_predictions_average = {}
 
         # Now use both the final and time-averaged community populations to determine SAR and complexity at scale
         print(f"Begin complexity-average analysis.")
@@ -713,13 +724,16 @@ class System_state:
         print(f"Completed complexity-final analysis.")
 
         # Species-rank abundance - fit a log-linear model to the curve of relative global abundance vs. species rank
-        #
-        # Calculated from final populations:
-        rank_abundance_final = rank_abundance(sub_networks=community_state_sub_networks,
-                                              is_record_lm_vectors=is_record_lm_vectors)
-        # Calculated from time-averaged populations:
-        rank_abundance_average = rank_abundance(sub_networks=time_averaged_sub_networks,
-                                                is_record_lm_vectors=is_record_lm_vectors)
+        if self.complexity_parameters["IS_SRA"]:
+            # Calculated from final populations:
+            rank_abundance_final = rank_abundance(sub_networks=community_state_sub_networks,
+                                                  is_record_lm_vectors=is_record_lm_vectors)
+            # Calculated from time-averaged populations:
+            rank_abundance_average = rank_abundance(sub_networks=time_averaged_sub_networks,
+                                                    is_record_lm_vectors=is_record_lm_vectors)
+        else:
+            rank_abundance_final = {}
+            rank_abundance_average = {}
 
         return [network_analysis_species, network_analysis_community_distance, network_analysis_state_probability,
                 shannon_entropy, inter_species_predictions_final, inter_species_predictions_average,
@@ -1168,6 +1182,8 @@ class System_state:
         # - Partition analysis (only for -all subnetwork, binary, and -final [not -average]):
         #       - We only conduct partitioning of the final network (end of simulation), looking at the binary network
         #           state of species presence/absence, and do NOT use population sizes.
+        #       - Because of the more limited use, there is only a single partition report, and thus it is not
+        #           indexed by the network-key in the way that the complexity report is.
         #       - Here we attempt to partition the network into clusters at different scales with minimal intra-cluster
         #           complexity and general 'box'-y structure. Then we determine the inter-cluster complexity, and
         #           calculate the partition_alignment := inter-cluster complexity * (1 - intra-cluster complexity).
@@ -1178,10 +1194,9 @@ class System_state:
         #           - The inf, mean, and sup partitioning values (taken over all successful partitions) per scale n,
         #             in 'partition_report', which may be plotted using function partition_spectrum_plotting.
 
-
-        sar_report = {}
         complexity_report = {}
         partition_report = {}
+        sar_report = {}
         is_complexity_analysis = self.complexity_parameters["IS_COMPLEXITY_ANALYSIS"]
         is_record_partition = is_record_partition and self.complexity_parameters["IS_PARTITION_ANALYSIS"]
 
@@ -1200,80 +1215,82 @@ class System_state:
             #
             #------- SAR -------|
             # do we have at least three data points for reasonable size of clusters IN THIS SUB_NETWORK?
-            if max_delta > 2:
-                # prepare holding arrays
-                successful_clusters = np.zeros(max_delta)
-                species_diversity = np.zeros(max_delta)
+            if self.complexity_parameters["IS_SAR"]:
+                sar_report = {}
+                if max_delta > 2:
+                    # prepare holding arrays
+                    successful_clusters = np.zeros(max_delta)
+                    species_diversity = np.zeros(max_delta)
 
-                #  iterate over cluster radius, starting at delta=1 and indexing at 0
-                for delta in range(1, max_delta + 1):
-                    # iterate over initial patches
-                    for i in range(current_num_patches):
-                        for j in range(cluster_per_patch):
-                            cluster, is_success = generate_fast_cluster(
-                                sub_network=sub_networks[network_key],
-                                size=delta,
-                                max_attempts=self.complexity_parameters["NUM_CLUSTER_DRAW_ATTEMPTS"],
-                                admissible_elements=[_ for _ in range(sub_networks[network_key]["num_patches"])],
-                                num_species=num_species,
-                                box_uniform_state="ensure_box",     # for complexity analysis (unlike partition),
-                                is_box=True,                        # PRIORITISE boxes and ignore uniformity
-                                is_uniform=False,
-                                all_elements_admissible=True,
-                                initial_patch=i,
-                                return_undersized_cluster=False,
-                                is_normalised=False,
-                            )[:2]
+                    #  iterate over cluster radius, starting at delta=1 and indexing at 0
+                    for delta in range(1, max_delta + 1):
+                        # iterate over initial patches
+                        for i in range(current_num_patches):
+                            for j in range(cluster_per_patch):
+                                cluster, is_success = generate_fast_cluster(
+                                    sub_network=sub_networks[network_key],
+                                    size=delta,
+                                    max_attempts=self.complexity_parameters["NUM_CLUSTER_DRAW_ATTEMPTS"],
+                                    admissible_elements=[_ for _ in range(sub_networks[network_key]["num_patches"])],
+                                    num_species=num_species,
+                                    box_uniform_state="ensure_box",     # for complexity analysis (unlike partition),
+                                    is_box=True,                        # PRIORITISE boxes and ignore uniformity
+                                    is_uniform=False,
+                                    all_elements_admissible=True,
+                                    initial_patch=i,
+                                    return_undersized_cluster=False,
+                                    is_normalised=False,
+                                )[:2]
 
-                            if is_success:
-                                successful_clusters[delta - 1] += 1
+                                if is_success:
+                                    successful_clusters[delta - 1] += 1
 
-                                # determine total diversity in cluster
-                                species_diversity[delta - 1] += self.count_diversity(
-                                    sub_network=sub_networks[network_key], cluster=cluster)
-                            else:
-                                # if all NUM_CLUSTER_DRAW_ATTEMPTS starting at this patch failed, move on to next patch
-                                break
+                                    # determine total diversity in cluster
+                                    species_diversity[delta - 1] += self.count_diversity(
+                                        sub_network=sub_networks[network_key], cluster=cluster)
+                                else:
+                                    # if all NUM_CLUSTER_DRAW_ATTEMPTS starting at this patch failed, move on to next patch
+                                    break
 
-                    # normalise output arrays
-                    if successful_clusters[delta - 1] > 0:
-                        species_diversity[delta - 1] = species_diversity[delta - 1] / successful_clusters[delta - 1]
+                        # normalise output arrays
+                        if successful_clusters[delta - 1] > 0:
+                            species_diversity[delta - 1] = species_diversity[delta - 1] / successful_clusters[delta - 1]
+                        else:
+                            # if you couldn't EVER find a cluster of size D, you'll not find one of size >D...
+                            max_delta = delta - 1
+                            break
+
+                    #------ delta iteration ends. Now SAR analysis:
+                    # prepare x-dimension array
+                    x_val = np.linspace(1, max_delta, max_delta)
+                    # check arrays still have sufficiently-many entries, then slice the longest non-zero vector
+                    diversity_zero_index = np.where(species_diversity == 0)[0]
+                    if len(diversity_zero_index) == 0:
+                        sar_x_val = x_val
+                        sar_y_val = species_diversity
                     else:
-                        # if you couldn't EVER find a cluster of size D, you'll not find one of size >D...
-                        max_delta = delta - 1
-                        break
+                        sar_x_val = x_val[0:diversity_zero_index[0]]
+                        sar_y_val = species_diversity[0:diversity_zero_index[0]]
 
-                #------ delta iteration ends. Now SAR analysis:
-                # prepare x-dimension array
-                x_val = np.linspace(1, max_delta, max_delta)
-                # check arrays still have sufficiently-many entries, then slice the longest non-zero vector
-                diversity_zero_index = np.where(species_diversity == 0)[0]
-                if len(diversity_zero_index) == 0:
-                    sar_x_val = x_val
-                    sar_y_val = species_diversity
+                    if len(sar_y_val) > 0:
+                        # for the SAR, fitted relationship is diversity = exp(intercept) * size ^ (gradient)
+                        lm_sar = linear_model_report(x_val=np.log(sar_x_val), y_val=np.log(sar_y_val),
+                                                     is_record_vectors=is_record_lm_vectors,
+                                                     model_type_str="log-log")
+                    else:
+                        lm_sar = {"is_success": 0}
+
+                    # record SAR
+                    sar_report[network_key] = {
+                        "is_cluster_success": 1,
+                        "lm_sar": lm_sar,
+                    }
                 else:
-                    sar_x_val = x_val[0:diversity_zero_index[0]]
-                    sar_y_val = species_diversity[0:diversity_zero_index[0]]
-
-                if len(sar_y_val) > 0:
-                    # for the SAR, fitted relationship is diversity = exp(intercept) * size ^ (gradient)
-                    lm_sar = linear_model_report(x_val=np.log(sar_x_val), y_val=np.log(sar_y_val),
-                                                 is_record_vectors=is_record_lm_vectors,
-                                                 model_type_str="log-log")
-                else:
-                    lm_sar = {"is_success": 0}
-
-                # record SAR
-                sar_report[network_key] = {
-                    "is_cluster_success": 1,
-                    "lm_sar": lm_sar,
-                }
-            else:
-                # set the default values
-                sar_report[network_key] = {
-                    "is_cluster_success": 0,
-                    "lm_sar": {},
-                }
+                    # set the default values
+                    sar_report[network_key] = {
+                        "is_cluster_success": 0,
+                        "lm_sar": {},
+                    }
 
 
             #

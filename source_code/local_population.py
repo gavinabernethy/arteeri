@@ -631,108 +631,111 @@ class Local_population:
         # only call this in anticipation of upcoming plots - i.e. mainly at the end of the simulation)
         #
         # Mean and standard deviation of recent population history
-        self.average_population = np.sum(self.population_history[current_step - back_steps: current_step]) / back_steps
-        self.st_dev_population = np.std(self.population_history[current_step - back_steps: current_step])
+        if back_steps > 0:
+            self.average_population = np.sum(self.population_history[current_step - back_steps: current_step]
+                                             ) / back_steps
+            self.st_dev_population = np.std(self.population_history[current_step - back_steps: current_step])
 
-        # Recent variations in the local population - periodicity, maximum absolute variation, occupancy change:
-        period_strong = 0
-        period_med = 0
-        period_weak = 0
-        period_epsilon_strong = max(0.000000000001, self.st_dev_population * 0.0001)
-        period_epsilon_med = max(0.00000001, self.st_dev_population * 0.001)
-        period_epsilon_weak = max(0.0001, self.st_dev_population * 0.01)
-        max_abs_var = np.abs(self.population_history[current_step] - self.average_population)
-        num_occupancy_changes = 0
-        min_pop = self.species.minimum_population_size
-        for n in range(1, back_steps):
-            # did the occupancy change?
-            new_pop = self.population_history[current_step - n]
-            old_pop = self.population_history[current_step - n + 1]
-            if (new_pop < min_pop <= old_pop) or (new_pop >= min_pop > old_pop):
-                num_occupancy_changes += 1
-            # update greatest absolute deviation from the mean
-            max_abs_var = max(max_abs_var, np.abs(self.population_history[current_step - n] - self.average_population))
-            # periodicity check
-            # n is possible period
-            if (period_strong == 0 or period_weak == 0 or period_med == 0) and len(
-                    self.population_history) >= 3 * n + 10:
-                # only check if vector sufficiently long for 3N check
-                if abs(self.population_history[current_step - n] -
-                       self.population_history[current_step]) < period_epsilon_weak:
-                    # if we think we have a period M (that is X_{n-M} ~ X_{n}), only record it if we can confirm:
-                    # X_{n-3M} and X_{n-2M} ~ X_{n}
-                    # X_{n-3M-1} and X_{n-2M-1} ~ X_{n-1}
-                    # X_{n-3M-2} and X_{n-2M-2} ~ X_{n-2}
-                    # X_{n-3M-3} and X_{n-2M-3} ~ X_{n-3}
-                    max_divergence = 0.0
-                    for reverse_period in range(3):  # -M, -2M, -3M
-                        for reverse_step in range(10):  # -0, -1, -2, -3, ..., -9
-                            max_divergence = max(max_divergence, abs(
-                                self.population_history[current_step - reverse_period * n - reverse_step] -
-                                self.population_history[current_step - reverse_step]))
-                    if period_weak == 0 and max_divergence < period_epsilon_weak:
-                        period_weak = n
-                    if period_med == 0 and max_divergence < period_epsilon_med:
-                        period_med = n
-                    if period_strong == 0 and max_divergence < period_epsilon_strong:
-                        period_strong = n
-        self.population_period_strong = period_strong
-        self.population_period_med = period_med
-        self.population_period_weak = period_weak
-        self.max_abs_population = max_abs_var
-        if back_steps > 1:
-            self.recent_occupancy_change_frequency = num_occupancy_changes / (back_steps - 1.0)
-        else:
-            self.recent_occupancy_change_frequency = 0.0
-
-        # Average population change due to the internal ODE/Difference Equation (including possibly distant foraging by
-        # this species and distant predation upon this species) AND direct impact (i.e. everything except dispersal):
-        self.average_internal_change = np.sum(
-            self.internal_change_history[current_step - back_steps: current_step]) / back_steps
-        # Average population emigrated during dispersal
-        self.average_population_leave = np.sum(
-            self.population_leave_history[current_step - back_steps: current_step]) / back_steps
-        # Average population immigrated during dispersal
-        self.average_population_enter = np.sum(
-            self.population_enter_history[current_step - back_steps: current_step]) / back_steps
-        # Average net immigration during dispersal
-        self.average_net_enter = np.sum(
-            np.array(self.population_enter_history[current_step - back_steps: current_step]) -
-            np.array(self.population_leave_history[current_step - back_steps: current_step])) / back_steps
-        # Average net internal (see description below)
-        total_change = np.sum(
-            np.abs(self.internal_change_history[current_step - back_steps: current_step])) + np.sum(
-            np.abs(np.array(self.population_enter_history[current_step - back_steps: current_step]) -
-                   np.array(self.population_leave_history[current_step - back_steps: current_step])))
-        if total_change == 0.0:
-            self.average_net_internal = 0.0
-        else:
-            self.average_net_internal = np.sum(np.abs(self.internal_change_history[
-                                                      current_step - back_steps: current_step])) / total_change
-        # Average sink detection and source detection:
-        # Sink = proportion of of net positive population growth from migration vs. other net processes
-        # Source = proportion of population that dispersed when actually given the chance
-        sum_sink_change = 0.0
-        sum_source_change = 0.0
-
-        for n in range(back_steps):
-            this_step = current_step - n
-
-            positive_change = max(0.0, self.population_enter_history[this_step] - self.population_leave_history[
-                this_step]) + max(0.0, self.internal_change_history[this_step])
-
-            if positive_change > 0.0:
-                sum_sink_change += max(0.0, self.population_enter_history[this_step] - self.population_leave_history[
-                    this_step]) / positive_change
-
-            if self.potential_dispersal_history[this_step] == 0.0:
-                self.source = 0.0
+            # Recent variations in the local population - periodicity, maximum absolute variation, occupancy change:
+            period_strong = 0
+            period_med = 0
+            period_weak = 0
+            period_epsilon_strong = max(0.000000000001, self.st_dev_population * 0.0001)
+            period_epsilon_med = max(0.00000001, self.st_dev_population * 0.001)
+            period_epsilon_weak = max(0.0001, self.st_dev_population * 0.01)
+            max_abs_var = np.abs(self.population_history[current_step] - self.average_population)
+            num_occupancy_changes = 0
+            min_pop = self.species.minimum_population_size
+            for n in range(1, back_steps):
+                # did the occupancy change?
+                new_pop = self.population_history[current_step - n]
+                old_pop = self.population_history[current_step - n + 1]
+                if (new_pop < min_pop <= old_pop) or (new_pop >= min_pop > old_pop):
+                    num_occupancy_changes += 1
+                # update greatest absolute deviation from the mean
+                max_abs_var = max(max_abs_var, np.abs(
+                    self.population_history[current_step - n] - self.average_population))
+                # periodicity check
+                # n is possible period
+                if (period_strong == 0 or period_weak == 0 or period_med == 0) and len(
+                        self.population_history) >= 3 * n + 10:
+                    # only check if vector sufficiently long for 3N check
+                    if abs(self.population_history[current_step - n] -
+                           self.population_history[current_step]) < period_epsilon_weak:
+                        # if we think we have a period M (that is X_{n-M} ~ X_{n}), only record it if we can confirm:
+                        # X_{n-3M} and X_{n-2M} ~ X_{n}
+                        # X_{n-3M-1} and X_{n-2M-1} ~ X_{n-1}
+                        # X_{n-3M-2} and X_{n-2M-2} ~ X_{n-2}
+                        # X_{n-3M-3} and X_{n-2M-3} ~ X_{n-3}
+                        max_divergence = 0.0
+                        for reverse_period in range(3):  # -M, -2M, -3M
+                            for reverse_step in range(10):  # -0, -1, -2, -3, ..., -9
+                                max_divergence = max(max_divergence, abs(
+                                    self.population_history[current_step - reverse_period * n - reverse_step] -
+                                    self.population_history[current_step - reverse_step]))
+                        if period_weak == 0 and max_divergence < period_epsilon_weak:
+                            period_weak = n
+                        if period_med == 0 and max_divergence < period_epsilon_med:
+                            period_med = n
+                        if period_strong == 0 and max_divergence < period_epsilon_strong:
+                            period_strong = n
+            self.population_period_strong = period_strong
+            self.population_period_med = period_med
+            self.population_period_weak = period_weak
+            self.max_abs_population = max_abs_var
+            if back_steps > 1:
+                self.recent_occupancy_change_frequency = num_occupancy_changes / (back_steps - 1.0)
             else:
-                sum_source_change += max(0.0, self.population_leave_history[this_step] - self.population_enter_history[
-                    this_step]) / self.potential_dispersal_history[this_step]
+                self.recent_occupancy_change_frequency = 0.0
 
-        self.average_sink = (1.0 / back_steps) * sum_sink_change
-        self.average_source = (1.0 / back_steps) * sum_source_change
+            # Average population change due to internal ODE/Difference Equation (inc. possibly distant foraging by this
+            # species and distant predation upon this species) AND direct impact (i.e. everything except dispersal):
+            self.average_internal_change = np.sum(
+                self.internal_change_history[current_step - back_steps: current_step]) / back_steps
+            # Average population emigrated during dispersal
+            self.average_population_leave = np.sum(
+                self.population_leave_history[current_step - back_steps: current_step]) / back_steps
+            # Average population immigrated during dispersal
+            self.average_population_enter = np.sum(
+                self.population_enter_history[current_step - back_steps: current_step]) / back_steps
+            # Average net immigration during dispersal
+            self.average_net_enter = np.sum(
+                np.array(self.population_enter_history[current_step - back_steps: current_step]) -
+                np.array(self.population_leave_history[current_step - back_steps: current_step])) / back_steps
+            # Average net internal (see description below)
+            total_change = np.sum(
+                np.abs(self.internal_change_history[current_step - back_steps: current_step])) + np.sum(
+                np.abs(np.array(self.population_enter_history[current_step - back_steps: current_step]) -
+                       np.array(self.population_leave_history[current_step - back_steps: current_step])))
+            if total_change == 0.0:
+                self.average_net_internal = 0.0
+            else:
+                self.average_net_internal = np.sum(np.abs(self.internal_change_history[
+                                                          current_step - back_steps: current_step])) / total_change
+            # Average sink detection and source detection:
+            # Sink = proportion of net positive population growth from migration vs. other net processes
+            # Source = proportion of population that dispersed when actually given the chance
+            sum_sink_change = 0.0
+            sum_source_change = 0.0
+
+            for n in range(back_steps):
+                this_step = current_step - n
+
+                positive_change = max(0.0, self.population_enter_history[this_step] - self.population_leave_history[
+                    this_step]) + max(0.0, self.internal_change_history[this_step])
+
+                if positive_change > 0.0:
+                    sum_sink_change += max(0.0, self.population_enter_history[
+                        this_step] - self.population_leave_history[this_step]) / positive_change
+
+                if self.potential_dispersal_history[this_step] == 0.0:
+                    self.source = 0.0
+                else:
+                    sum_source_change += max(0.0, self.population_leave_history[this_step
+                    ] - self.population_enter_history[this_step]) / self.potential_dispersal_history[this_step]
+
+                self.average_sink = (1.0 / back_steps) * sum_sink_change
+                self.average_source = (1.0 / back_steps) * sum_source_change
 
     def update_local_nets(self):
         # occupancy of patch

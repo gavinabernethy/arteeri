@@ -189,15 +189,19 @@ def print_key_outputs_to_console(simulation_obj):
     if simulation_obj.parameters["plot_save_para"]["IS_PRINT_DISTANCE_METRICS_TO_CONSOLE"]:
         print("\n********** SPECIES AND DISTANCE METRIC OUTPUTS **********\n")
         print('{')
-        for counter, (key, value) in enumerate(simulation_obj.system_state.distance_metrics_store.items()):
-            output_str = f'"METRIC_KEY_{key}": ' \
-                         f'{json.dumps(value, ensure_ascii=True, default=set_default, skipkeys=True)}'
-            if counter == len(simulation_obj.system_state.distance_metrics_store) - 1:
-                is_final_item = True
-            else:
-                is_final_item = False
-            print(format_dictionary_to_JSON_string(output_str, is_final_item=is_final_item, is_indenting=False))
-        print('}')
+        distance_metric_data = simulation_obj.system_state.distance_metrics_store
+        if distance_metric_data is not None and type(distance_metric_data) in [list, dict]:
+            for counter, (key, value) in enumerate(distance_metric_data.items()):
+                # avoid printing long arrays of the raw data unless needed for error checking
+                value = remove_keys_from_dict(value, ["_array", "neighbour"])
+                output_str = f'"METRIC_KEY_{key}": ' \
+                             f'{json.dumps(value, ensure_ascii=True, default=set_default, skipkeys=True)}'
+                if counter == len(simulation_obj.system_state.distance_metrics_store) - 1:
+                    is_final_item = True
+                else:
+                    is_final_item = False
+                print(format_dictionary_to_JSON_string(output_str, is_final_item=is_final_item, is_indenting=False))
+            print('}')
 
     print("\n******************** SIMULATION OUTPUTS: END ********************\n")
     # Restore default configuration.
@@ -227,10 +231,11 @@ def save_all_data(simulation_obj):
     # Low-detail output on species behaviours:
     write_average_population_data(patch_list=patch_list, sim_path=sim_path, step=step)
     write_perturbation_history_data(perturbation_history=perturbation_history, sim_path=sim_path, step=step)
-    global_species_time_series_properties(patch_list=patch_list, species_set=species_set, parameters=parameters,
-                                          sim_path=sim_path, step=step,
-                                          current_num_patches_history=current_num_patches_history,
-                                          is_save_plots=False, is_save_data=True)
+    if step > 0:
+        global_species_time_series_properties(patch_list=patch_list, species_set=species_set, parameters=parameters,
+                                              sim_path=sim_path, step=step,
+                                              current_num_patches_history=current_num_patches_history,
+                                              is_save_plots=False, is_save_data=True)
     # All species full local population size, internal change, and dispersal in .CSVs for each local_pop object:
     if simulation_obj.parameters["plot_save_para"]["IS_SAVE_LOCAL_POP_HISTORY_CSV"]:
         write_population_history_data(patch_list=patch_list, sim_path=sim_path, step=step)
@@ -308,10 +313,11 @@ def all_plots(simulation_obj):
                         "legend": None,
                         "shading": False},
     }
-    for prop_name, prop in every_step_dict.items():
-        file_path = f"{sim_path}/{step}/figures/network_time_series/ts_{prop_name}.png"
-        create_time_series_plot(data=prop["data"], parameters=parameters,
-                                file_path=file_path, y_label=prop["y_label"], is_shading=prop["shading"])
+    if step > 0:
+        for prop_name, prop in every_step_dict.items():
+            file_path = f"{sim_path}/{step}/figures/network_time_series/ts_{prop_name}.png"
+            create_time_series_plot(data=prop["data"], parameters=parameters,
+                                    file_path=file_path, y_label=prop["y_label"], is_shading=prop["shading"])
     # The following properties are only recorded when they are changed, due to a perturbation. This therefore requires
     # some conversion from the form {step_0: value_0, step_n: value_n} to a list with values for every time-step.
     # Additional unpacking is required in cases of lists of dictionaries recorded for different habitat types, or
@@ -384,9 +390,10 @@ def all_plots(simulation_obj):
                 # then append the running list with the current value for the length of steps until the next change
                 new_series += [series[start_step] for _ in range(sorted_list_of_steps[step_num + 1] - start_step)]
             time_series_data.append(new_series)
-        create_time_series_plot(data=time_series_data, parameters=parameters, legend_list=prop["legend"],
-                                file_path=file_path, y_label=prop["y_label"], is_shading=prop["shading"],
-                                is_triple=prop["is_triple"])
+        if len(time_series_data[0]) > 1:  # need more than one data point (time step) to create Time Series plot
+            create_time_series_plot(data=time_series_data, parameters=parameters, legend_list=prop["legend"],
+                                    file_path=file_path, y_label=prop["y_label"], is_shading=prop["shading"],
+                                    is_triple=prop["is_triple"])
 
     # Confirmed that the following retrospective plots match the pre-plots generated at the initial time-step
     # retrospective_network_plots(
@@ -416,18 +423,19 @@ def all_plots(simulation_obj):
                                        species=species, sim_path=sim_path, step=step)
 
     # ---- Type IV: Species-specific time-series ---- #
-    global_species_time_series_properties(patch_list=patch_list, species_set=species_set, parameters=parameters,
-                                          sim_path=sim_path, step=step,
-                                          current_num_patches_history=current_num_patches_history,
-                                          is_save_plots=True, is_save_data=False)
-    is_local_plots = parameters["plot_save_para"]["LOCAL_PLOTS"]  # individual plot files per patch?
-    if parameters["plot_save_para"]["IS_PLOT_LOCAL_TIME_SERIES"]:
-        from source_code.data_plot_functions import plot_local_time_series
-        plot_local_time_series(patch_list=patch_list, species_set=species_set, parameters=parameters,
-                               sim_path=sim_path, step=step, is_local_plots=is_local_plots)
+    if step > 0:
+        global_species_time_series_properties(patch_list=patch_list, species_set=species_set, parameters=parameters,
+                                              sim_path=sim_path, step=step,
+                                              current_num_patches_history=current_num_patches_history,
+                                              is_save_plots=True, is_save_data=False)
+        is_local_plots = parameters["plot_save_para"]["LOCAL_PLOTS"]  # individual plot files per patch?
+        if parameters["plot_save_para"]["IS_PLOT_LOCAL_TIME_SERIES"]:
+            from source_code.data_plot_functions import plot_local_time_series
+            plot_local_time_series(patch_list=patch_list, species_set=species_set, parameters=parameters,
+                                   sim_path=sim_path, step=step, is_local_plots=is_local_plots)
 
     # ---- Type V: Local time-series (both local population-specific and otherwise) within patch network plots  ---- #
-    if parameters["plot_save_para"]["IS_PLOT_LOCAL_PATCH_TIME_SERIES"]:
+    if parameters["plot_save_para"]["IS_PLOT_LOCAL_PATCH_TIME_SERIES"] and step > 0:
         from source_code.data_plot_functions import patch_plot_with_local_time_series
         patch_plot_with_local_time_series(patch_list=patch_list, adjacency_path_list=adjacency_path_list,
                                      species_set=species_set, sim_path=sim_path, step=step)

@@ -231,8 +231,15 @@ class Simulation_obj:
 
     def full_simulation(self):
         print(f"Initialising simulation number {self.sim_number}.\n")
-        self.species_pathing()
-        self.simulation()
+        self.reserves()
+        # generate the initial populations
+        self.initial_populations()
+        if self.parameters["main_para"]["IS_SIMULATION"]:
+            self.species_pathing()
+            self.simulation()
+        # Analyse the final and averaged population distributions:
+        if self.parameters["main_para"]["IS_NETWORK_DISTRIBUTION_ANALYSIS"]:
+            self.system_state.update_distance_metrics(parameters=self.parameters)
         self.metadata["simulation_end_time"] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         if self.is_allow_file_creation:
             if self.is_save:
@@ -251,8 +258,21 @@ class Simulation_obj:
 
     ######################################################################################################
 
-    def simulation(self):
+    def initial_populations(self):
+        for patch in self.system_state.patch_list:
+            patch.local_populations = {}
+            for species in self.system_state.species_set["list"]:
+                # all patches should contain a local_population object for each species, which is persistent and
+                # is NOT deleted if the local population should go extinct (this may be temporary and it is referenced)
+                patch.local_populations[species.name] \
+                    = Local_population(species=species,
+                                       patch=patch,
+                                       parameters=self.parameters,
+                                       current_patch_list=self.system_state.current_patch_list,
+                                       )
 
+
+    def reserves(self):
         # construct reserves if necessary and flag them in patch properties
         is_generate_fresh = True
         reserve_clusters = [[]]
@@ -282,18 +302,9 @@ class Simulation_obj:
         if self.is_allow_file_creation and self.parameters["perturbation_para"]["IS_RESERVE_SAVE"]:
             save_reserve_list(reserve_list=self.system_state.reserve_list, spatial_set_number=test_set)
 
-        # initial populations
-        for patch in self.system_state.patch_list:
-            patch.local_populations = {}
-            for species in self.system_state.species_set["list"]:
-                # all patches should contain a local_population object for each species, which is persistent and
-                # is NOT deleted if the local population should go extinct (this may be temporary and it is referenced)
-                patch.local_populations[species.name] \
-                    = Local_population(species=species,
-                                       patch=patch,
-                                       parameters=self.parameters,
-                                       current_patch_list=self.system_state.current_patch_list,
-                                       )
+
+    def simulation(self):
+
         is_nonlocal_foraging = self.parameters["pop_dyn_para"]["IS_NONLOCAL_FORAGING_PERMITTED"]
         is_local_foraging_ensured = self.parameters["pop_dyn_para"]["IS_LOCAL_FORAGING_ENSURED"]
         build_interacting_populations_list(
@@ -442,24 +453,8 @@ class Simulation_obj:
 
                 # ??? Correlation dimension here ???
 
-        # ??? Calculate Hurst Exponent of the global and average local diversity time-series:
+        # ??? Calculate Hurst Exponent of the global and average local diversity time-series ???
 
-        # -----------------------------------------------------------------------------------------------------------#
-
-        # Analyse the final and averaged population distributions:
-        if self.parameters["main_para"]["IS_NETWORK_DISTRIBUTION_ANALYSIS"]:
-            self.system_state.update_distance_metrics(parameters=self.parameters)
-
-        # return the resulting spatial distribution of species and average population sizes
-        results = []
-        for patch in self.system_state.patch_list:
-            local_results = {
-                "habitat_type": patch.habitat_type,
-                "habitat_quality": patch.quality,
-            }
-            for local_pop in patch.local_populations.values():
-                local_results[local_pop.name] = local_pop.average_population
-            results.append(local_results)
 
     def environment_natural_restoration(self):
         # allows the environment to naturally restore towards a default habitat and quality

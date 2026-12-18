@@ -36,6 +36,23 @@ def convert_keys_to_int(d: dict):
         new_dict[new_key] = v
     return new_dict
 
+def remove_keys_from_dict(d: dict, keys_to_remove: list):
+    # Removing unwanted arbitrarily-nested key-value pairs from a dictionary (e.g. if raw data has been stored, but
+    # you want to print the dictionary as output, excluding these).
+    new_dict = {}
+    if d is not None and type(d) == dict:
+        for k, v in d.items():
+            is_delete = False
+            for key_str in keys_to_remove:
+                if key_str in str(k):
+                    is_delete = True
+                    break
+            if not is_delete:
+                if type(v) == dict:
+                    v = remove_keys_from_dict(v, keys_to_remove)
+                new_dict[k] = v
+    return new_dict
+
 
 def dump_json(data, filename):
     with safe_open_w(filename) as f:

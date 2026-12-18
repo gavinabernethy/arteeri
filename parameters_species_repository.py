@@ -397,14 +397,14 @@ ARTEERI_SAMPLE_MASTER = {
             "SEASONAL_PERIOD": 0,
         },
         "INITIAL_POPULATION_PARA": {
-            "INITIAL_POPULATION_MECHANISM": "gaussian",
-            "IS_ENSURE_MINIMUM_POPULATION": True,
+            "INITIAL_POPULATION_MECHANISM": "habitat_binomial",
+            "IS_ENSURE_MINIMUM_POPULATION": False,
             "CONSTANT_VALUE": None,
             "GAUSSIAN_MEAN": 0.1,
             "GAUSSIAN_ST_DEV": 0.01,
-            "BINOMIAL_MAXIMUM_MULTIPLIER": None,
+            "BINOMIAL_MAXIMUM_MULTIPLIER": 1.0,
             "BINOMIAL_PROBABILITY": None,
-            "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},
+            "HABITAT_TYPE_NUM_BINOMIAL_DICT": {0:0.0, 1:1.0},
             "PATCH_VECTOR": None,
         },
         "GROWTH_PARA":

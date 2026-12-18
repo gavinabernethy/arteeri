@@ -17,7 +17,8 @@ master_para = {
 "main_para":
         {
             # ---------- CONTROL PARAMETERS: ---------- #
-            "IS_SIMULATION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
+            "IS_EXECUTION": True,  # if False then we init Simulation_obj but do not execute .full_simulation()
+            "IS_SIMULATION": True,  # if False we skip .species_pathing() and .simulation() with the time loop.
             "NUM_TRANSIENT_STEPS": 10000,
             "NUM_RECORD_STEPS": 1000,
             "NUM_PATCHES": 400,
@@ -99,13 +100,15 @@ master_para = {
             "IS_CALCULATE_HURST": False,
 
             "IS_NETWORK_DISTRIBUTION_ANALYSIS": False,
-            # If true, conduct a suite of population distribution and community state spatial distribution analyses.
+# If true, conduct a suite of population distribution and community state spatial distribution analyses.
             # Including:
             # - inter-species relationships (presence, similarity, prediction, correlation, linear model)
             # - shannon entropy of the biodiversity distribution and of the community state distribution
             # - network analysis: state probability, community distance, species presence / AC / population analytics
-            # - complexity analysis [toggle below]
+            # - complexity analysis
             # - SAR (species-area relationship)
+            # - partition analysis
+            # - species rank-abundance
 
             # When conducting distance metric, network and complexity analyses that include linear regressions, do we
             # record the vectors of values, to reconstruct the raw data scatter plots against the fitted models later?
@@ -117,19 +120,25 @@ master_para = {
             # networks and fundamental mathematical perspective.
             # (Increasing the parameters can rapidly become computationally-expensive).
             "COMPLEXITY_ANALYSIS": {
+                # analysis toggles:
+                "IS_INTER_SPECIES_PREDICTIONS": False,
+                "IS_NETWORK_ANALYSIS": False,  # includes Shannon entropy
+                "IS_SRA": False,
+
                 # for SAR:
+                "IS_SAR": False,
                 "NUM_CLUSTER_DRAWS": 100,  # how many samples do we try to draw for each delta?
                 "NUM_CLUSTER_DRAW_ATTEMPTS": 20,  # how many attempts to draw each sample (may fail if disconnected)?
                 #
                 # for complexity:
-                "IS_COMPLEXITY_ANALYSIS": False,  # toggle complexity analysis (determine resolution for max complexity)
+                "IS_COMPLEXITY_ANALYSIS": True,  # toggle complexity analysis (determine resolution for max complexity)
                 #
                 # for partition:
                 "IS_PARTITION_ANALYSIS": False,  # toggle partition analysis (draw best partition)
                 "NUM_EVO_PARTITIONS": 10,
                 "NUM_REG_PARTITIONS": 10,
                 "PARTITION_SUCCESS_THRESHOLD": 0.8,  # what fraction (of the max possible) patches must be in clusters
-                    # of precisely the required size, for the partition to be considered a success?
+                # of precisely the required size, for the partition to be considered a success?
             },
         },
     "graph_para":
