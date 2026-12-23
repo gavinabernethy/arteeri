@@ -1303,7 +1303,7 @@ class System_state:
 
             complexity_dict["pw"]["network"] = sub_networks[network_key]
             complexity_dict["pw"]["normalised"] = True
-            complexity_dict["pw"]["execute"] = False ##TODO
+            complexity_dict["pw"]["execute"] = True
 
             if corresponding_binary is not None:
                 complexity_dict["binary"]["network"] = corresponding_binary[network_key]
@@ -1322,61 +1322,77 @@ class System_state:
                     # iterate over cluster radius, starting at delta=2 and indexing at 1
                     complexity_range = np.zeros(current_num_patches)  # [1,N] indexed at [0,N-1]
                     max_delta = current_num_patches
+                    num_full_complexity_passes = 1  # increase for more reliable results, but scales computation time
+                    # (Standard is simply =1, but you need to be aware of and expect an approximately 2-percentage
+                    # point variation in the calculation of the ESTIMATED normalised_homogeneity_centre from this).
 
-                    delta_cluster_information = {}  # store the current cluster and required information for each patch
+                    # store for current cluster and required information for each patch
+                    delta_cluster_information = [{} for _ in range(num_full_complexity_passes)]
 
+                    # iterate over target cluster size
                     for delta in range(2, max_delta + 1):
-
                         running_success = 0
                         running_complexity = 0.0
 
-                        # iterate over each patch as the starting position
-                        for i in range(current_num_patches):
+                        # iterate over parallel repeated instances of cluster generation to account for randomness
+                        for repeat_instance in range(num_full_complexity_passes):
 
-                            if delta == 2:
-                                # initially, pass in an empty cluster
-                                delta_cluster_information[i] = None
+                            # iterate over each patch as the starting position
+                            for i in range(current_num_patches):
 
-                            # Generate the cluster:
-                            # (Pass in the N-1 size cluster generated from this patch, since the "best" N-size cluster
-                            # starting from this patch would be identical to that for the first N-1 elements,
-                            # enabling a large efficiency saving.)
-                            is_success, cluster_complexity, cluster_information = generate_fast_cluster(
-                                sub_network=base_values["network"],
-                                size=delta,
-                                max_attempts=1,
-                                admissible_elements=[_ for _ in range(sub_networks[network_key]["num_patches"])],
-                                num_species=num_species,
-                                box_uniform_state="ensure_uniform",
-                                is_box=False,
-                                is_uniform=True,
-                                all_elements_admissible=True,
-                                initial_patch=i,
-                                initial_information=delta_cluster_information[i],
-                                return_undersized_cluster=False,
-                                is_normalised=base_values["normalised"],
-                            )[1:]
+                                if delta == 2:
+                                    # initially, pass in an empty cluster
+                                    delta_cluster_information[repeat_instance][i] = None
 
-                            if is_success:
-                                # overwrite the cluster store
-                                delta_cluster_information[i] = cluster_information
+                                # Generate the cluster:
+                                # (Pass in the N-1 size cluster generated from this patch, since the "best" N-size
+                                # cluster starting from this patch would be identical to that for the first N-1
+                                # elements, enabling a large efficiency saving.)
+                                is_success, cluster_complexity, cluster_information = generate_fast_cluster(
+                                    sub_network=base_values["network"],
+                                    size=delta,
+                                    max_attempts=1,
+                                    admissible_elements=[_ for _ in range(sub_networks[network_key]["num_patches"])],
+                                    num_species=num_species,
+                                    box_uniform_state="ensure_uniform",
+                                    is_box=False,
+                                    is_uniform=True,
+                                    all_elements_admissible=True,
+                                    initial_patch=i,
+                                    initial_information=delta_cluster_information[repeat_instance][i],
+                                    return_undersized_cluster=False,
+                                    is_normalised=base_values["normalised"],
+                                )[1:]
 
-                            running_success += is_success
-                            running_complexity += cluster_complexity  # note that this is already size-normalised
+                                if is_success:
+                                    # overwrite cluster store for this parallel repeat instance and this starting patch
+                                    delta_cluster_information[repeat_instance][i] = cluster_information
 
-                        if running_success > 0:
-                            complexity_range[delta-1] = running_complexity / running_success
-                            # in doing this, we are simultaneously normalising complexity_range over BOTH the number
-                            # of clusters, AND the number of patches per cluster (for which times a given cluster may
-                            # have been multiply-counted).
-                        else:
-                            # if we could not find a cluster of size delta, exit the loop
-                            max_delta = delta - 1
-                            break
+                                running_success += is_success
+                                running_complexity += cluster_complexity  # note that this is already size-normalised
+
+                            if running_success > 0:
+                                complexity_range[delta-1] = running_complexity / running_success
+                                # in doing this, we are simultaneously normalising complexity_range over:
+                                #  - the number of clusters,
+                                #  - AND the number of patches per cluster (for which times a given cluster may
+                                #       have been multiply-counted)
+                                #  - AND averaging this over the potentially multiple parallel repeat instances of
+                                #       cluster generation.
+                            else:
+                                # if we could not find a cluster of size delta, exit the loop (for ALL repeats, as
+                                # this is to do with the structure of the network, not the drawn clusters).
+                                max_delta = delta - 1
+                                break
 
                     #--- iteration over delta ends.
                     #
                     # calculate and record the eight metrics:
+                    #
+                    # ( Be aware that there is some variation because of randomness in the cluster building,
+                    #   which is conducted separately - with different cluster generation instances - between _pw and
+                    #   _binary, so results will always differ slightly between runs and even between _binary and _pw)
+
                     complexity_output["raw_complexity"] = complexity_range[max_delta-1]
                     complexity_output["raw_complexity_scale"] = max_delta
 

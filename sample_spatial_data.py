@@ -33,8 +33,8 @@ def create_description_file(desc, dir_path):
 
 # ----------------------------- CONSTRUCTING THE SPATIAL NETWORK ----------------------- #
 
-# THIS HAPPENS FIRST, AS SOME OTHER PROPERTIES MAY DEPEND ON POSITION AND ADJACENCY
-def generate_patch_position_adjacency(num_patches, graph_para):
+# THIS HAPPENS FIRST, AS OTHER PROPERTIES MAY DEPEND ON POSITION (AND THEN ADJACENCY)
+def generate_patch_position(num_patches, graph_para):
     # Automatically place them in a rectangular grid
     num_rows = int(np.ceil(np.sqrt(num_patches)))
     num_columns = int(np.ceil(num_patches / num_rows))
@@ -129,9 +129,12 @@ def generate_patch_position_adjacency(num_patches, graph_para):
     else:
         raise Exception("What is the GRAPH_LAYOUT of the spatial network?")
 
-    # ------------------------------------------
-    #
+    return position_array, clique_membership
+
+def generate_patch_adjacency(num_patches, graph_para, position_array, clique_membership):
     # Now adjacency
+    num_rows = int(np.ceil(np.sqrt(num_patches)))
+    num_columns = int(np.ceil(num_patches / num_rows))
     graph_type = graph_para["GRAPH_TYPE"]
     adjacency_array = np.zeros([num_patches, num_patches])
     adjacency_spec = graph_para["ADJACENCY_MANUAL_SPEC"]
@@ -424,7 +427,7 @@ def generate_patch_position_adjacency(num_patches, graph_para):
             # merge the clusters
             main_cluster.extend(cluster_pool[int(patch_cluster_identifier[chosen_patch_pair[1]])])
 
-    return adjacency_array, position_array, clique_membership
+    return adjacency_array
 
 
 
@@ -594,19 +597,23 @@ def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, gene
     if (is_habitat_clique and graph_para["GRAPH_TYPE"] == "cliquey_network" and
             graph_para["GRAPH_LAYOUT"] == "cliquey_network"):
         # If already built in a Cliquey Network, we have this additional option to place the habitats by clique.
-        # In this case, patches are already assigned in discrete cliques, which will all assigned the same habitat
+        # In this case, patches are already assigned discrete cliques, which will all now be assigned the same habitat.
+        #
+        # iterate over each clique:
         for clique in range(graph_para["NUMBER_OF_CLIQUES"]):
+            # decide the habitat type for that clique
             if generated_habitat_probabilities is not None:
                 clique_habitat = actual_habitat_list[np.random.choice(
                     actual_num_habitats, p=np.transpose(generated_habitat_probabilities)[0])]
             else:
                 clique_habitat = actual_habitat_list[np.random.choice(actual_num_habitats)]
+            # then iterate over patches and assign them that chosen habitat if they are a member of the current clique
             for patch_num in range(num_patches):
                 if clique_membership[patch_num] == clique:
                     habitat_array[patch_num, 0] = clique_habitat
 
     elif is_clusters:
-        # In this case (compatible with "grid" layout), we build clusters of the required size
+        # In this case (compatible with "grid" layout), we assign the habitats in clusters of the required size
         # using cluster_functions.cluster_next_element() from a choice of box, star,
         # chain, or also (not useful for this application) random or disconnected.
         #
@@ -626,8 +633,8 @@ def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, gene
 
         # if cluster_size is a single value, convert to an equivalent list:
         if is_chess_bind_habitat_to_size:
-            # if we have required the cluster sizes to correspond to given habitat types, check that condition here
-            # but note this ONLY applies as a sub-option for chess_box.
+            # if we have required the different cluster sizes to correspond to specific habitat types, check that
+            #  condition here, but note this ONLY applies as a sub-option for chess_box.
             if is_chess and type(cluster_size) == list and len(cluster_size) == actual_num_habitats:
                 cluster_size_list = cluster_size
             else:
@@ -955,8 +962,14 @@ def generate_all_spatial_settings(is_output_files, desc, dir_path, test_set, can
         check_and_create_directory(test_set=test_set, dir_path=dir_path,
                                    can_overwrite_existing_dataset=can_overwrite_existing_dataset)
         create_description_file(desc, dir_path=dir_path)
-    adjacency_array, position_array, clique_membership = generate_patch_position_adjacency(num_patches=num_patches,
-                                                                                           graph_para=graph_para)
+
+    position_array, clique_membership = generate_patch_position(num_patches=num_patches,
+                                                                graph_para=graph_para)
+
+    adjacency_array = generate_patch_adjacency(num_patches=num_patches,
+                                               graph_para=graph_para,
+                                               position_array=position_array,
+                                               clique_membership=clique_membership)
 
     patch_habitat_array = generate_habitat_type(num_habitats=num_habitats, num_patches=num_patches,
                                                 generated_habitat_set=generated_habitat_set,

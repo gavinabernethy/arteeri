@@ -192,19 +192,23 @@ master_para = {
             "HABITAT_TYPE_MANUAL_OVERWRITE": None,  # set this to None or empty dict, unless you want
             # to manually specify the habitat types of only certain patches in an otherwise randomly-generated system.
             # If you want to specify ALL patches then use the MANUAL_ALL_SPEC option instead.
-            "IS_HABITAT_CLUSTERS": False,  # if True then all else ignored except the following two options...
+
+            "IS_HABITAT_CLUSTERS": False,  # if True, we assign the habitats by sequentially looking for clusters and
+            # assigning them all the same habitat type. If True, then all else ignored except following two options...
             "HABITAT_CLUSTER_SIZE": None,  # if IS_HABITAT_CLUSTERS, then what size of clusters should be drawn?
                 # This should be either a single value for all clusters to be the same, or a list of the desired cluster
-                # sizes to be sequentially alternated through. If IS_BIND_HABITAT_TO_CLUSTER_SIZE then this needs to be
-                # the same length as the number of habitats at generation. Otherwise, this is not bound to specific
-                # habitat types, so simply list the range of same-habitat sizes desired and each cluster is assigned
-                # a habitat type to minimise overlapping boundaries.
+                # sizes to be sequentially alternated through. If IS_CHESS_BIND_HABITAT_TO_CLUSTER_SIZE then this needs
+                # to be the same length as the number of habitats at generation. Otherwise, this is not bound to
+                # specific habitat types, so simply list the range of same-habitat sizes desired and each cluster is
+                # assigned a habitat type to minimise overlapping boundaries.
             "HABITAT_CLUSTER_TYPE_STR": "chess_box",  # cluster topology (box, star, chain, random, disconnected).
             # But also select "chess_box" to use "box" but with constraints to resemble a chess board. Note that this
             # has limited effectiveness if used in conjunction with different cluster sizes, so most effective if
             # content with a single cluster size across all habitat types.
-            "IS_CHESS_BIND_HABITAT_TO_SIZE": False,  # if TRUE then HABITAT_CLUSTER_TYPE_STR needs to be "chess_box" and
+            "IS_CHESS_BIND_HABITAT_TO_SIZE": False,  # if True then HABITAT_CLUSTER_TYPE_STR needs to be "chess_box" and
             # HABITAT_CLUSTER_SIZE needs to be a list of length equal to the size of "main_para"["INITIAL_HABITAT_SET"].
+            # If True, you cycle through the habitat types and for each try to draw a cluster in the chessboard of the
+            # corresponding size and assign it.
             # Set to FALSE if not a chess-board design or just one cluster size chosen, or is a chessboard with multiple
             # cluster sizes - but you do not want to swap habitat types to minimise overlap.
             #
