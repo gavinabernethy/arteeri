@@ -179,10 +179,25 @@ master_para = {
             "RGG_RADIUS": 0.2,  # for RGG networks
             #
             # Cliquey Network options:
-            "WITHIN_CLIQUE_PROBABILITY": 0.68,  # used for cliquey networks
-            "BETWEEN_CLIQUE_PROBABILITY": 0.05,  # used for cliquey networks
-            "NUMBER_OF_CLIQUES": 5,  # used for cliquey networks
-            "IS_HABITAT_CLIQUE": False,  # if true then cliques will have uniform habitat type
+            "CLIQUE_PARA": {
+                "CLIQUE_SPECIFICATION": None,  # {size : relative frequency},
+                "IS_HABITAT_CLIQUE": False,
+                # if false, patch habitats assigned by base probability.
+                # if true cliques will have uniform habitat type, by the clique_habitats dictionary below if not None,
+                # or else by the base probability.
+                #
+                "CLIQUE_HABITATS": None,  # None, or size : bound habitat type
+                "ADJACENCY_TYPE": None,  # "habitat_based" or "clique_based"
+                # if "clique_based", these are just floating numbers.
+                # else if "habitat_based" then they should each be dictionaries, with keys being the habitat types,
+                # and each value being a list of floats with length equalling the number of habitats.
+                "WITHIN_CLIQUE_PROBABILITY": None,  # from: [to]
+                "BETWEEN_CLIQUE_PROBABILITY": None,  # from: [to]
+                "IS_ENSURE_CLIQUES_CONNECTED": False,  # ensure link b/w each clique pair (with either adj. method)?
+            },
+
+            # do we swap habitat types to something else? [this applies after habitat generation, FOR ANY METHOD]
+            "HABITAT_NOISE": 0.0,
             #
             # Determine habitat type:
             "IS_HABITAT_PROBABILITY_REBALANCED": True,  # are habitat probabilities sequentially biased to recover?

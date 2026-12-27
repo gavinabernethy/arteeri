@@ -180,7 +180,7 @@ class Simulation_obj:
                 patch_size=patch_size_array[patch_num],
                 habitat_type_num=int(patch_habitat_type_array[patch_num]),
                 habitat_type=habitat_type_dictionary[int(patch_habitat_type_array[patch_num])],
-                clique_membership=int(clique_membership[patch_num]),
+                clique_membership=int(clique_membership[patch_num, 0]),
                 patch_draw_size_overwrite=self.parameters["graph_para"]["PATCH_SIZE_VISUAL_OVERWRITE"],
             )
             patch_list.append(new_patch)

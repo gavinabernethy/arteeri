@@ -148,13 +148,13 @@ master_para = {
             "SPATIAL_DESCRIPTION": "arteeri_01",  # this is a free-text name you can give to the spatial network.
             #
             # Network topology:
-            "GRAPH_TYPE": "lattice", # choices are: "manual", "lattice", "line", "ring", "star",
+            "GRAPH_TYPE": "cliquey_network", # choices are: "manual", "lattice", "line", "ring", "star",
             #  "random", "small_world", "scale_free", "cluster", "erdos_renyi_random", "balanced_tree",
             # "power_law_tree", "cliquey_network", "rgg"
             #
             # Drawing the visual layout of the network (note the only simulation impact that take any account of the
             # patch.position are "IS_LATTICE_WRAPPED" and the cluster type "position_box"):
-            "GRAPH_LAYOUT": "grid",
+            "GRAPH_LAYOUT": "cliquey_network",
             #  choices are:
             #  "grid", "tree", "space_filling_curve, "spiral", "cliquey_network", "ring", "star", "rgg"
 
@@ -177,13 +177,42 @@ master_para = {
             "TREE_BRANCHING": 3,  # for balanced_tree
             "TREE_POWER": None,  # for power_law_tree
             "RGG_RADIUS": 0.2,  # for RGG networks
-            #
+
             # Cliquey Network options:
-            "WITHIN_CLIQUE_PROBABILITY": 0.68,  # used for cliquey networks
-            "BETWEEN_CLIQUE_PROBABILITY": 0.05,  # used for cliquey networks
-            "NUMBER_OF_CLIQUES": 5,  # used for cliquey networks
-            "IS_HABITAT_CLIQUE": False,  # if true then cliques will have uniform habitat type
-            #
+            "CLIQUE_PARA": {
+                "CLIQUE_SPECIFICATION": {  # size : relative frequency
+                  7: 0.3,
+                  17: 0.4,
+                  44: 0.3,
+                },
+                "IS_HABITAT_CLIQUE": True,
+                # if false, patch habitats assigned by base probability.
+                # if true cliques will have uniform habitat type, by the clique_habitats dictionary below if not None,
+                # or else by the base probability.
+                #
+                "CLIQUE_HABITATS": {  # None, or size : bound habitat type
+                    7: 0,
+                    17: 1,
+                    44: 0,
+                },
+                "ADJACENCY_TYPE": "habitat_based",   # "habitat_based" or "clique_based"
+                # if "clique_based", these are just floating numbers.
+                # else if "habitat_based" then they should each be dictionaries, with keys being the habitat types,
+                # and each value being a list of floats with length equalling the number of habitats.
+                "WITHIN_CLIQUE_PROBABILITY": {  # from: [to]
+                  0: [1, 0],
+                  1: [0, 1],
+                },
+                "BETWEEN_CLIQUE_PROBABILITY": {  # from: [to]
+                  0: [0, 0],
+                  1: [0, 0],
+                },
+                "IS_ENSURE_CLIQUES_CONNECTED": True,  # ensure link b/w each clique pair (with either adj. method)?
+            },
+
+            # do we swap habitat types to something else? [this applies after habitat generation, FOR ANY METHOD]
+            "HABITAT_NOISE": 0.0,
+
             # Determine habitat type:
             "IS_HABITAT_PROBABILITY_REBALANCED": True,  # are habitat probabilities sequentially biased to recover?
             "HABITAT_TYPE_MANUAL_ALL_SPEC": None, # should be None if we want to generate habitats by probability,

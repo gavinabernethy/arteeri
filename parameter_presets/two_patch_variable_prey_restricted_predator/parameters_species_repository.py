@@ -21,6 +21,8 @@ default_species = {
             # - "constant_binomial" (requires _PROBABILITY and _MAXIMUM_MULTIPLIER as the constant value)
             # - "habitat_binomial" (habitat-specific probability, set by "HABITAT_TYPE_NUM_BINOMIAL_DICT",
             #       of spawning with fixed size _MAXIMUM_MULTIPLIER).
+            # - "habitat_gaussian" (habitat-specific Gaussian probability distribution, set by
+            #       "HABITAT_TYPE_NUM_GAUSSIAN_DICT", with {habitat_type_num:  [mean, st_dev],}).
             # - "clique_binomial" (in a clique network topology, this uses a clique-specific probability set by
             #       "CLIQUE_BINOMIAL_DICT" of spawning with fixed size _MAXIMUM_MULTIPLIER).
             # - "patch_vector" (specify precise values for each patch in list "PATCH_VECTOR" of length == num. patches)
@@ -34,6 +36,7 @@ default_species = {
         "BINOMIAL_MAXIMUM_MULTIPLIER": 1.5,
         "BINOMIAL_PROBABILITY": 1.0,  # probability of occurrence in a given patch under any '_binomial' scheme
         "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},  # probability of occurrence in patch of given habitat_type_num
+        "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {},  # {habitat: [mean, st_dev], }
         "CLIQUE_BINOMIAL_DICT": {},  # probability of occurrence in patch of given clique (clique networks only)
         "PATCH_VECTOR": [],
     },
@@ -405,6 +408,7 @@ ARTEERI_SAMPLE_MASTER = {
             "BINOMIAL_MAXIMUM_MULTIPLIER": None,
             "BINOMIAL_PROBABILITY": None,
             "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},
+            "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {},  # {habitat: [mean, st_dev], }
             "PATCH_VECTOR": None,
         },
         "GROWTH_PARA":
@@ -484,6 +488,7 @@ ARTEERI_SAMPLE_MASTER = {
             "BINOMIAL_MAXIMUM_MULTIPLIER": None,
             "BINOMIAL_PROBABILITY": None,
             "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},
+            "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {},  # {habitat: [mean, st_dev], }
             "PATCH_VECTOR": [0.01, 0.0],
         },
         "GROWTH_PARA":

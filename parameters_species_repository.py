@@ -21,6 +21,8 @@ default_species = {
             # - "constant_binomial" (requires _PROBABILITY and _MAXIMUM_MULTIPLIER as the constant value)
             # - "habitat_binomial" (habitat-specific probability, set by "HABITAT_TYPE_NUM_BINOMIAL_DICT",
             #       of spawning with fixed size _MAXIMUM_MULTIPLIER).
+            # - "habitat_gaussian" (habitat-specific Gaussian probability distribution, set by
+            #       "HABITAT_TYPE_NUM_GAUSSIAN_DICT", with {habitat_type_num:  [mean, st_dev],}).
             # - "clique_binomial" (in a clique network topology, this uses a clique-specific probability set by
             #       "CLIQUE_BINOMIAL_DICT" of spawning with fixed size _MAXIMUM_MULTIPLIER).
             # - "patch_vector" (specify precise values for each patch in list "PATCH_VECTOR" of length == num. patches)
@@ -32,8 +34,9 @@ default_species = {
         "GAUSSIAN_MEAN": None,
         "GAUSSIAN_ST_DEV": None,
         "BINOMIAL_MAXIMUM_MULTIPLIER": 1.5,
-        "BINOMIAL_PROBABILITY": 1.0,  # probability of occurrence in a given patch under any '_binomial' scheme
-        "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},  # probability of occurrence in patch of given habitat_type_num
+        "BINOMIAL_PROBABILITY": 1.0,  # probability of occurrence under 'constant_binomial' or 'random_binomial' scheme
+        "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},  # {habitat: probability, }
+        "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {},  # {habitat: [mean, st_dev], }
         "CLIQUE_BINOMIAL_DICT": {},  # probability of occurrence in patch of given clique (clique networks only)
         "PATCH_VECTOR": [],
     },
@@ -397,14 +400,15 @@ ARTEERI_SAMPLE_MASTER = {
             "SEASONAL_PERIOD": 0,
         },
         "INITIAL_POPULATION_PARA": {
-            "INITIAL_POPULATION_MECHANISM": "habitat_binomial",
+            "INITIAL_POPULATION_MECHANISM": "habitat_gaussian",
             "IS_ENSURE_MINIMUM_POPULATION": False,
             "CONSTANT_VALUE": None,
             "GAUSSIAN_MEAN": 0.1,
             "GAUSSIAN_ST_DEV": 0.01,
-            "BINOMIAL_MAXIMUM_MULTIPLIER": 1.0,
+            "BINOMIAL_MAXIMUM_MULTIPLIER": None,
             "BINOMIAL_PROBABILITY": None,
-            "HABITAT_TYPE_NUM_BINOMIAL_DICT": {0:0.0, 1:1.0},
+            "HABITAT_TYPE_NUM_BINOMIAL_DICT": None,
+            "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {0: [0.0, 0.0], 1: [1.0, 0.0]},  # {habitat: [mean, st_dev], }
             "PATCH_VECTOR": None,
         },
         "GROWTH_PARA":
@@ -484,6 +488,7 @@ ARTEERI_SAMPLE_MASTER = {
             "BINOMIAL_MAXIMUM_MULTIPLIER": None,
             "BINOMIAL_PROBABILITY": None,
             "HABITAT_TYPE_NUM_BINOMIAL_DICT": {},
+            "HABITAT_TYPE_NUM_GAUSSIAN_DICT": {},  # {habitat: [mean, st_dev], }
             "PATCH_VECTOR": None,
         },
         "GROWTH_PARA":

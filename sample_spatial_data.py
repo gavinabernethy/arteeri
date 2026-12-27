@@ -1,5 +1,7 @@
 # generates sample spatial networks and habitat data in .CSV files for testing
 import shutil
+from copy import deepcopy
+
 import numpy as np
 import os
 import networkx  # https://networkx.org/documentation/stable/reference/generators.html
@@ -34,35 +36,99 @@ def create_description_file(desc, dir_path):
 # ----------------------------- CONSTRUCTING THE SPATIAL NETWORK ----------------------- #
 
 # THIS HAPPENS FIRST, AS OTHER PROPERTIES MAY DEPEND ON POSITION (AND THEN ADJACENCY)
-def generate_patch_position(num_patches, graph_para):
+def generate_patch_position(num_patches, graph_para,
+                            generated_habitat_probabilities, generated_habitat_set):
     # Automatically place them in a rectangular grid
     num_rows = int(np.ceil(np.sqrt(num_patches)))
     num_columns = int(np.ceil(num_patches / num_rows))
     position_array = np.zeros([num_patches, 2])
-    clique_membership = np.zeros([num_patches, 1])
+    clique_membership = np.zeros([num_patches, 3])  # [patch num., [clique num., clique size, habitat type (optional)]]
+    actual_habitat_list = list(generated_habitat_set)
 
     # Layout of positions
     #
     if graph_para["GRAPH_LAYOUT"] == "cliquey_network" or graph_para["GRAPH_TYPE"] == "cliquey_network":
         # clustered cliquey network inspired by Cui and O'Hare
-        number_of_cliques = graph_para["NUMBER_OF_CLIQUES"]
-        # first assign clique membership
-        patches_per_clique = int(np.ceil(num_patches / number_of_cliques))
-        clique_membership = np.array(
-            [x for x in range(number_of_cliques) for _ in range(patches_per_clique)][:num_patches])
-        # use here to assign positions, and later for drawing the actual adjacency
-        little_theta_increment = 2.0 * np.pi / patches_per_clique
-        little_scale_factor = 0.75  # if typical patch size (radius) is 1, set this >0.5 to separate patches in clique
-        little_radius = max(2, little_scale_factor / np.sin(little_theta_increment / 2))
-        big_theta_increment = 1 / number_of_cliques * 2.0 * np.pi
-        big_radius = max(6, 1.5*little_radius/np.sin(big_theta_increment / 2))
+        clique_para = graph_para["CLIQUE_PARA"]
+        clique_specification = clique_para["CLIQUE_SPECIFICATION"]
+        # this should be a dictionary of sizes and relative frequencies
+        # check:
+        total_freq = 0.0
+        normalisation_factor = 0.0
+        for clique_size in clique_specification.keys():
+            total_freq += clique_specification[clique_size]
+            normalisation_factor += clique_size * clique_specification[clique_size]
+        if np.abs(total_freq - 1.0) > 1e6:
+            raise ValueError("Total frequency is not equal to 1.0.")
+
+        clique_size_list = []
+        patches_assigned = 0
+        for clique_size in clique_specification.keys():
+            num_cliques = int(num_patches * clique_specification[clique_size] / normalisation_factor)
+            clique_size_list.extend([clique_size for _ in range(num_cliques)])
+            patches_assigned += num_cliques * clique_size
+        # add leftovers
+        if patches_assigned < num_patches:
+            clique_size_list.append(num_patches - patches_assigned)
+
+        # assign the patches
+        running_total = 0
+        for clique_index, clique_size in enumerate(clique_size_list):
+            clique_membership[running_total:running_total+clique_size, 0:2] = [clique_index, clique_size]
+            running_total += clique_size
+
+        # drawing
+        num_cliques = len(clique_size_list)
+        big_theta_increment = 1 / num_cliques * 2.0 * np.pi
+
+        patch_size = graph_para["SIZE_PARA"]["MAX_VALUE"]
+        big_radius = 6 * patch_size * np.max(clique_size_list) / (np.pi * big_theta_increment)
+        # this should be enough to visibly separate the cliques regardless of number of patches and cliques
+
         for patch in range(num_patches):
-            centre_x = big_radius * np.cos(big_theta_increment * clique_membership[patch])
-            centre_y = big_radius * np.sin(big_theta_increment * clique_membership[patch])
+            centre_x = big_radius * np.cos(big_theta_increment * clique_membership[patch, 0])
+            centre_y = big_radius * np.sin(big_theta_increment * clique_membership[patch, 0])
+            little_theta_increment = 2.0 * np.pi / clique_membership[patch, 1]
+            little_radius = max(3, 3.0 * patch_size / little_theta_increment)  # so each arc is 3x patch radius
             x = centre_x + little_radius * np.cos(little_theta_increment * patch)
             y = centre_y + little_radius * np.sin(little_theta_increment * patch)
             position_array[patch, 0] = x
             position_array[patch, 1] = y
+
+        # Now, check if we need to determine habitat types early based on clique, for use with determining adjacency
+        # out of the usual sequence (position > adjacency > habitat):
+        if clique_para["ADJACENCY_TYPE"] == "habitat_based":
+            if clique_para["CLIQUE_HABITATS"] is not None:
+
+                # if clique sizes could not be exactly assigned, there will be some overflow - with an additional
+                # clique of potentially unknown size. So we will need to account for that and set to nearest value.
+
+                for patch_num in range(num_patches):
+                    actual_size = int(clique_membership[patch_num, 1])
+                    if actual_size in clique_para["CLIQUE_HABITATS"]:
+                        clique_membership[patch_num, 2] = clique_para["CLIQUE_HABITATS"][actual_size]
+                    else:
+                        # find the nearest clique size
+                        best_delta = float('inf')
+                        list_of_closest = []
+                        for possible_size in clique_para["CLIQUE_HABITATS"]:
+                            size_delta = np.abs(possible_size - actual_size)
+                            if size_delta < best_delta:
+                                best_delta = size_delta
+                                list_of_closest = [possible_size]
+                            elif possible_size == actual_size:
+                                list_of_closest.append(possible_size)
+                        # then choose one (of the possibly two - if equally distant above and below)
+                        indexed_size = random.choice(list_of_closest)
+                        clique_membership[patch_num, 2] = clique_para["CLIQUE_HABITATS"][indexed_size]
+
+            else:
+                clique_membership[:, 2] = generate_habitat_by_clique_not_size(
+                    clique_membership=clique_membership,
+                    num_patches=num_patches,
+                    generated_habitat_probabilities=generated_habitat_probabilities,
+                    actual_habitat_list=actual_habitat_list
+                )
 
     # Apart from drawing the clusters for a cliquey network, the default is grid
     elif graph_para["GRAPH_LAYOUT"] == "grid":
@@ -130,6 +196,25 @@ def generate_patch_position(num_patches, graph_para):
         raise Exception("What is the GRAPH_LAYOUT of the spatial network?")
 
     return position_array, clique_membership
+
+def generate_habitat_by_clique_not_size(clique_membership, num_patches,
+                                        generated_habitat_probabilities, actual_habitat_list):
+    # habitats uniform by clique, but not related to clique size
+    output_habitat_array = np.zeros([num_patches])
+    actual_num_habitats = len(actual_habitat_list)
+    for clique in range(int(max(clique_membership[:, 0])) + 1):
+        # decide the habitat type for that clique
+        if generated_habitat_probabilities is not None:  # Option 2.
+            # according to the habitat probabilities, redrawn for each clique
+            clique_habitat = actual_habitat_list[np.random.choice(actual_num_habitats,
+                                                                  p=np.transpose(generated_habitat_probabilities)[0])]
+        else:  # Option 3.
+            clique_habitat = actual_habitat_list[np.random.choice(actual_num_habitats)]
+        # then iterate over patches and assign that chosen habitat if they are a member of the current clique
+        for _ in range(num_patches):
+            if clique_membership[_, 0] == clique:
+                output_habitat_array[_] = clique_habitat
+    return output_habitat_array
 
 def generate_patch_adjacency(num_patches, graph_para, position_array, clique_membership):
     # Now adjacency
@@ -295,18 +380,87 @@ def generate_patch_adjacency(num_patches, graph_para, position_array, clique_mem
             adjacency_array = networkx.to_numpy_array(graph)
         elif graph_type == "cliquey_network":
             # clustered cliquey network inspired by Cui and O'Hare
-            within_clique_probability = graph_para["WITHIN_CLIQUE_PROBABILITY"]
-            between_clique_probability = graph_para["BETWEEN_CLIQUE_PROBABILITY"]
-            for x in range(num_patches):
-                for y in range(x+1, num_patches):
-                    if clique_membership[x] == clique_membership[y]:
-                        draw = np.random.binomial(n=1, p=within_clique_probability)
-                        adjacency_array[x, y] = draw
-                        adjacency_array[y, x] = draw
-                    else:
-                        draw = np.random.binomial(n=1, p=between_clique_probability)
-                        adjacency_array[x, y] = draw
-                        adjacency_array[y, x] = draw
+            #
+            # there are two possible methods of adjacency assignment:
+            if graph_para["CLIQUE_PARA"]["ADJACENCY_TYPE"] == "habitat_based":
+                # this method draws links with probabilities dependent upon the habitat types of the patches
+                # and can e.g. be used to prevent links between clusters of the same habitat type so that cliques
+                # are perfectly segregated by habitat type. It does NOT require the cliques to have uniform habitat!
+                #
+                #
+                # In this option, WITHIN / BETWEEN _CLIQUE_PROBABILITY will be habitat dictionaries of lists.
+                for x in range(num_patches):
+                    clique_x = clique_membership[x, 0]
+                    habitat_x = clique_membership[x, 2]
+                    habitat_int_probability_list = graph_para["CLIQUE_PARA"]["WITHIN_CLIQUE_PROBABILITY"][habitat_x]
+                    habitat_ext_probability_list = graph_para["CLIQUE_PARA"]["BETWEEN_CLIQUE_PROBABILITY"][habitat_x]
+                    for y in range(num_patches):
+                        if x == y:
+                            adjacency_array[x, y] = 1
+                        else:
+                            clique_y = clique_membership[y, 0]
+                            habitat_y = int(clique_membership[y, 2])
+                            if clique_x == clique_y:
+                                draw = np.random.binomial(n=1, p=habitat_int_probability_list[habitat_y])
+                            else:
+                                draw = np.random.binomial(n=1, p=habitat_ext_probability_list[habitat_y])
+                            adjacency_array[x, y] = draw
+
+            elif graph_para["CLIQUE_PARA"]["ADJACENCY_TYPE"] == "clique_based":
+                # this method pays no mind to the habitat types and simply draws adjacency based on two global values
+                # for the probability of connection within and between cliques
+                within_clique_probability = graph_para["CLIQUE_PARA"]["WITHIN_CLIQUE_PROBABILITY"]  # will be float
+                between_clique_probability = graph_para["CLIQUE_PARA"]["BETWEEN_CLIQUE_PROBABILITY"]  # will be float
+                for x in range(num_patches):
+                    for y in range(x+1, num_patches):
+                        if clique_membership[x, 0] == clique_membership[y, 0]:
+                            draw = np.random.binomial(n=1, p=within_clique_probability)
+                            adjacency_array[x, y] = draw
+                            adjacency_array[y, x] = draw
+                        else:
+                            draw = np.random.binomial(n=1, p=between_clique_probability)
+                            adjacency_array[x, y] = draw
+                            adjacency_array[y, x] = draw
+            else:
+                raise ValueError("Which cliquey-network adjacency method is to be used in the spatial network?")
+
+            # after using either method, check if it is necessary to draw one link between each pair of cliques
+            if graph_para["CLIQUE_PARA"]["IS_ENSURE_CLIQUES_CONNECTED"]:
+                # if so, we just connect the first pairs of each
+                num_cliques = int(max(clique_membership[:, 0])) + 1
+                if num_cliques > 1:
+
+                    # iterate over cliques
+                    for x in range(num_cliques):
+
+                        # get the list of all the patches in THIS clique
+                        x_patch_list = []
+                        for x_0 in range(num_patches):
+                            if clique_membership[x_0, 0] == x:
+                                x_patch_list.append(x_0)
+
+                        # then look at each other clique, what patches are in them
+                        for y in range(x+1, num_cliques):
+                            y_patch_list = []
+                            is_link = False
+                            for y_0 in range(num_patches):
+                                if clique_membership[y_0, 0] == y:
+                                    y_patch_list.append(y_0)
+                                    # and check adjacency
+                                    for x_0 in x_patch_list:
+                                        if adjacency_array[x_0, y_0] == 1:
+                                            is_link = True
+                                            break
+                                if is_link:
+                                    break
+
+                            # if no link between cliques x and y, draw one
+                            if not is_link:
+                                draw_x = np.random.choice(x_patch_list)
+                                draw_y = np.random.choice(y_patch_list)
+                                adjacency_array[draw_x, draw_y] = 1
+                                adjacency_array[draw_y, draw_x] = 1
+
             # we return clique membership from this function
         elif graph_type == "rgg":
             # requires the positions to have been generated from a uniform distribution already ("GRAPH_LAYOUT" = rgg)
@@ -586,7 +740,7 @@ def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, gene
     is_chess_bind_habitat_to_size = graph_para["IS_CHESS_BIND_HABITAT_TO_SIZE"]
     cluster_size = graph_para["HABITAT_CLUSTER_SIZE"]
     cluster_type_str = graph_para["HABITAT_CLUSTER_TYPE_STR"]
-    is_habitat_clique = graph_para["IS_HABITAT_CLIQUE"]
+    is_habitat_clique = graph_para["CLIQUE_PARA"]["IS_HABITAT_CLIQUE"]
     habitat_array = np.zeros(shape=(num_patches, 1))
     # error check:
     if generated_habitat_probabilities is not None:
@@ -596,21 +750,42 @@ def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, gene
 
     if (is_habitat_clique and graph_para["GRAPH_TYPE"] == "cliquey_network" and
             graph_para["GRAPH_LAYOUT"] == "cliquey_network"):
-        # If already built in a Cliquey Network, we have this additional option to place the habitats by clique.
-        # In this case, patches are already assigned discrete cliques, which will all now be assigned the same habitat.
         #
-        # iterate over each clique:
-        for clique in range(graph_para["NUMBER_OF_CLIQUES"]):
-            # decide the habitat type for that clique
-            if generated_habitat_probabilities is not None:
-                clique_habitat = actual_habitat_list[np.random.choice(
-                    actual_num_habitats, p=np.transpose(generated_habitat_probabilities)[0])]
-            else:
-                clique_habitat = actual_habitat_list[np.random.choice(actual_num_habitats)]
-            # then iterate over patches and assign them that chosen habitat if they are a member of the current clique
+        # If building clique networks, there are 5 options:
+        #
+        # [NOT THIS IF BLOCK]
+        # 0. is_habitat_clique == False => patches will be assigned habitat type simply by base probability.
+        #
+        # [IN THIS IF BLOCK] Otherwise, is_habitat_clique == True, and we place the habitats by clique.
+        # In this case, patches are already assigned discrete cliques, which are all now assigned the same habitat.
+        # 1. clique_para["CLIQUE_HABITATS"] is not None
+        #       - this means that cliques are assigned habitat by size.
+        #       - (i) if clique_para["ADJACENCY_TYPE"] == "habitat_based" then this will already have been carried out
+        #           "early" so that the habitats can be used to then govern patch adjacency (which is usually
+        #           determined by calling the _adjacency() *before* this _habitat_type() function).
+        #       - (ii) otherwise we simply do that now.
+        # 2. provided there are habitat-based probabilities, then we use that to draw a habitat type for each clique.
+        # 3. if is_habitat_clique == True, but both clique_para["CLIQUE_HABITATS"] and generated_habitat_probabilities
+        #   are None, then we simply randomly choose a habitat type for the clique.
+        #
+        clique_para = graph_para["CLIQUE_PARA"]
+        if clique_para["ADJACENCY_TYPE"] == "habitat_based":  # Option 1.(i)
+            # in this case, it has already been determined "early" in order to assign links based on this
             for patch_num in range(num_patches):
-                if clique_membership[patch_num] == clique:
-                    habitat_array[patch_num, 0] = clique_habitat
+                habitat_array[patch_num, 0] = clique_membership[patch_num, 2]
+
+        else:
+            if clique_para["CLIQUE_HABITATS"] is not None:  # Option 1.(ii)
+                for patch_num in range(num_patches):
+                    habitat_array[patch_num, 0] = clique_para["CLIQUE_HABITATS"][clique_membership[patch_num, 1]]
+            else:
+                # habitats uniform by clique, but not related to clique size
+                habitat_array[:, 0] = generate_habitat_by_clique_not_size(
+                    clique_membership=clique_membership,
+                    num_patches=num_patches,
+                    generated_habitat_probabilities= generated_habitat_probabilities,
+                    actual_habitat_list=actual_habitat_list,
+                )
 
     elif is_clusters:
         # In this case (compatible with "grid" layout), we assign the habitats in clusters of the required size
@@ -919,6 +1094,20 @@ def generate_habitat_type(num_habitats, num_patches, generated_habitat_set, gene
         else:
             raise Exception("The graph_para option 'HABITAT_TYPE_MANUAL_ALL_SPEC' should be either None or a list of"
                             " length equal to the number of patches.")
+
+    # finally, regardless of the habitat assignment method, if "noise" then randomly swap patches
+    if graph_para["HABITAT_NOISE"] > 0.0 and actual_num_habitats > 1:
+        for patch_num in range(num_patches):
+            # do we swap the habitat of this patch?
+            draw = np.random.binomial(n=1, p=graph_para["HABITAT_NOISE"])
+            if draw:
+                # get the current habitat and the list of other habitats to swap to
+                this_habitat = habitat_array[patch_num, 0]
+                swap_list = deepcopy(actual_habitat_list)
+                swap_list.remove(this_habitat)
+                # make the exchange
+                habitat_array[patch_num, 0] = random.choice(swap_list)
+
     return habitat_array
 
 
@@ -963,8 +1152,12 @@ def generate_all_spatial_settings(is_output_files, desc, dir_path, test_set, can
                                    can_overwrite_existing_dataset=can_overwrite_existing_dataset)
         create_description_file(desc, dir_path=dir_path)
 
-    position_array, clique_membership = generate_patch_position(num_patches=num_patches,
-                                                                graph_para=graph_para)
+    position_array, clique_membership = generate_patch_position(
+        num_patches=num_patches,
+        graph_para=graph_para,
+        generated_habitat_probabilities=generated_habitat_probabilities,
+        generated_habitat_set=generated_habitat_set,
+    )
 
     adjacency_array = generate_patch_adjacency(num_patches=num_patches,
                                                graph_para=graph_para,

@@ -156,6 +156,11 @@ class Local_population:
             probability = self.species.initial_population_para["HABITAT_TYPE_NUM_BINOMIAL_DICT"][patch.habitat_type_num]
             self.population = self.species.initial_population_para[
                                   "BINOMIAL_MAXIMUM_MULTIPLIER"] * np.random.binomial(n=1, p=probability)
+        elif self.species.initial_population_mechanism == "habitat_gaussian":
+            # habitat-specific Gaussian distribution
+            [habitat_mean, habitat_st_dev] = self.species.initial_population_para[
+                "HABITAT_TYPE_NUM_GAUSSIAN_DICT"][patch.habitat_type_num]
+            self.population = np.random.normal(loc=habitat_mean, scale=habitat_st_dev)
         elif self.species.initial_population_mechanism == "clique_binomial":
             # In a clique network, a clique-specific probability of spawning (with fixed size)
             probability = self.species.initial_population_para["CLIQUE_BINOMIAL_DICT"][patch.clique_membership]
@@ -184,7 +189,9 @@ class Local_population:
         else:
             raise Exception(f'Unrecognised (or not given) mechanism for initial population '
                             f'of species {self.species} in patch {patch.number}.')
-        # check if the population has been drawn below the minimum:
+        #
+        # After any mechanism, check if the population has been drawn below the minimum:
+        #
         if self.population < self.species.minimum_population_size:
             # if so, then top-up or eliminate according to species-specific generation option:
             if self.species.initial_population_para["IS_ENSURE_MINIMUM_POPULATION"]:
